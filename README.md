@@ -103,8 +103,9 @@ it.
   An invalid `--jq`, including an unknown function, exits 2 before any
   request is sent. Integers keep every digit, beyond 2^53 too.
 - Other formats: `--output table` (humans), `--output ndjson` (streaming).
-- Never interactive without a TTY. Destructive operations (deletes,
-  `employees terminate`) require `--yes`; every mutation supports `--dry-run`,
+- Never interactive without a TTY. Guarded operations (deletes,
+  `employees terminate`, `webhooks create` and the `/employees/.../bulk`
+  PATCHes) require `--yes`; every mutation supports `--dry-run`,
   including `auth login`, whose preview names the profile and config path but
   never shows the key.
 - Lists: `--page N` (page size is fixed server-side) or `--all`
@@ -152,14 +153,14 @@ it.
 
 ```bash
 peopleforce commands                        # full command tree as JSON, one call
-peopleforce api ops                         # every API operation (~200)
+peopleforce api ops                         # every API operation (~280)
 peopleforce api describe GET /employees     # params & body schema of one op
 peopleforce api call GET '/employees?page=2'  # raw escape hatch, still authed+normalized
 ```
 
 Curated commands cover the core: employees (incl. salaries, documents, notes,
-lifecycle), leave, tasks, teams, departments, divisions, locations, positions,
-holidays, calendars, termination reference data, plus the multipart recruitment
+lifecycle), leave, overtime, tasks, teams, departments, divisions, locations,
+positions, holidays, calendars, termination reference data, webhooks, plus the multipart recruitment
 uploads (`recruitment candidates create`, `recruitment candidates documents
 upload` — `api call` bodies are JSON-only). Everything else is reachable via
 `api call`; illegal URL bytes in its path (spaces, non-ASCII) are
@@ -241,19 +242,18 @@ look up internal names with `peopleforce employee-fields list`.
 
 The binary never parses OpenAPI at runtime. A build-time generator
 (`internal/gen`, using [pb33f/libopenapi](https://github.com/pb33f/libopenapi))
-compiles the vendored OpenAPI 3.1 spec (`internal/spec/peopleforce-openapi.json`)
+compiles the vendored OpenAPI 3.2 spec (`internal/spec/peopleforce-openapi.json`)
 plus manual curation (`internal/spec/overrides.yaml`) into a static operation
 table (`internal/registry/registry.gen.go`). The cobra command tree, flags and
 help are built from that table; a generic HTTP layer executes operations.
 
-Why no SDK codegen: the upstream spec is wrong about responses in ~50 places
+Why no SDK codegen: the published spec has been wrong about responses
 (missing schemas, wrong content types), so responses are passed through as
 JSON and normalized by shape, not by spec. Wire-level quirks are handled
 explicitly and pinned by tests:
 
 - Literal bracket query params (`ids[]=1&ids[]=2`, `hired_on[gte]=...`) —
   never sanitized or percent-encoded (`internal/httpx/query.go`).
-- The upstream path typo `/termintation_reasons/{id}` is preserved verbatim.
 - Multipart uploads, `update_avatar`'s base64 data-URI JSON, DELETE with body.
 - All six response envelope shapes normalize into `{data, meta}`
   (`internal/envelope`).
@@ -261,12 +261,13 @@ explicitly and pinned by tests:
 ## Updating the API spec
 
 ```bash
-make update-spec SPEC_URL=https://dash.readme.com/api/v1/api-registry/<hash>
+make update-spec
 ```
 
-The registry hash changes between spec versions; copy the current one from
-the `npx api install` command shown at
-[developer.peopleforce.io](https://developer.peopleforce.io). Then review the
+PeopleForce publishes no spec download, so `internal/specfetch` extracts the
+document embedded in the API reference pages of
+[developer.peopleforce.io](https://developer.peopleforce.io). Only API v3 is
+supported: v4 covers fewer endpoints and needs a different key type. Review the
 diff of `testdata/golden/commands.json` — it shows exactly which operations,
 parameters, and flags changed. New endpoints appear in `api ops`/`api call`
 automatically; promote them to curated commands in
@@ -287,5 +288,5 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for the full workflow and
 [MIT](LICENSE) © infrabay.
 
 `internal/spec/peopleforce-openapi.json` is PeopleForce's published API
-description, vendored unchanged so builds are reproducible. It belongs to
-PeopleForce and is not covered by this repository's license.
+description, vendored so builds are reproducible; only the `/api/public/v3`
+prefix is moved from the paths to the server URL. It belongs to PeopleForce and is not covered by this repository's license.

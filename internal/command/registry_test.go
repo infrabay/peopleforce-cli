@@ -16,8 +16,8 @@ func TestRegistryCoversWholeSpec(t *testing.T) {
 	if registry.Info.OpCount != len(registry.Ops) {
 		t.Errorf("Info.OpCount = %d, len(Ops) = %d", registry.Info.OpCount, len(registry.Ops))
 	}
-	if len(registry.Ops) != 203 {
-		t.Errorf("expected 203 operations from the vendored spec, got %d — regenerate with `make generate` and review the golden diff", len(registry.Ops))
+	if len(registry.Ops) != 280 {
+		t.Errorf("expected 280 operations from the vendored spec, got %d — regenerate with `make generate` and review the golden diff", len(registry.Ops))
 	}
 
 	curated := 0
@@ -38,13 +38,8 @@ func TestRegistryCoversWholeSpec(t *testing.T) {
 			}
 		}
 	}
-	if curated < 60 {
-		t.Errorf("curated commands = %d, expected >= 60", curated)
-	}
-
-	// The upstream typo path must exist verbatim — never "fixed".
-	if _, ok := registry.Find("PUT", "/termintation_reasons/{termination_reason_id}"); !ok {
-		t.Error("typo path /termintation_reasons must be preserved verbatim")
+	if curated < 76 {
+		t.Errorf("curated commands = %d, expected >= 76", curated)
 	}
 }
 
@@ -70,10 +65,9 @@ func TestPaginatedOpsExposePageParam(t *testing.T) {
 			t.Errorf("%s %s: Paginated but no page query param", op.Method, op.Path)
 		}
 	}
-	// 47 operations declare ?page=; 7 more only document a Pagination-shaped
-	// response and get the param synthesized by the generator.
-	if paginated != 54 {
-		t.Errorf("paginated operations = %d, expected 54", paginated)
+	// 72 operations declare ?page=; overrides.yaml adds it to /leave_policies.
+	if paginated != 73 {
+		t.Errorf("paginated operations = %d, expected 73", paginated)
 	}
 }
 

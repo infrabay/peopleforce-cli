@@ -1,4 +1,3 @@
-SPEC_URL ?= https://dash.readme.com/api/v1/api-registry/i2q3a11mfv5ssl0
 VERSION  ?= $(shell git describe --tags --always --dirty 2>/dev/null || echo dev)
 COMMIT   ?= $(shell git rev-parse --short HEAD 2>/dev/null || echo unknown)
 LDFLAGS   = -X github.com/infrabay/peopleforce-cli/internal/command.Version=$(VERSION) \
@@ -44,11 +43,11 @@ vet:
 install: ## Install into GOPATH/bin
 	go install -ldflags "$(LDFLAGS)" ./cmd/peopleforce
 
-# The ReadMe registry URL hash changes between spec versions — grab the
-# current one from the install command shown at https://developer.peopleforce.io
-# and pass it: make update-spec SPEC_URL=https://dash.readme.com/api/v1/api-registry/<hash>
+# PeopleForce publishes no spec download, so specfetch extracts the document
+# embedded in the API reference pages of https://developer.peopleforce.io. After
+# a removal confirmed upstream: make update-spec SPECFETCH_FLAGS=-min-operations=279
 update-spec: ## Fetch the latest OpenAPI spec, regenerate, test
-	curl -fsS "$(SPEC_URL)" -o internal/spec/peopleforce-openapi.json
+	go run ./internal/specfetch $(SPECFETCH_FLAGS)
 	$(MAKE) generate
 	$(MAKE) test
 	@echo "Review the diff of testdata/golden/commands.json to see what changed."

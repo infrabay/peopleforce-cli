@@ -11,9 +11,9 @@ func TestMatchResolvesConcretePaths(t *testing.T) {
 		wantOK       bool
 	}{
 		{"GET", "/employees", "/employees", true},
-		{"GET", "/employees/42", "/employees/{employee_id}", true},
-		{"POST", "/employees/1/terminate", "/employees/{employee_id}/terminate", true},
-		{"POST", "/employees/1/terminate?foo=bar", "/employees/{employee_id}/terminate", true},
+		{"GET", "/employees/42", "/employees/{id}", true},
+		{"POST", "/employees/1/terminate", "/employees/{id}/terminate", true},
+		{"POST", "/employees/1/terminate?foo=bar", "/employees/{id}/terminate", true},
 		{"DELETE", "/leave_requests/9", "/leave_requests/{id}", true},
 		// Wrong method, unknown path, and a segment-count mismatch must miss.
 		{"PATCH", "/employees", "", false},
@@ -76,7 +76,7 @@ func TestMatchSeesThroughPathSpellings(t *testing.T) {
 	} {
 		op, ok := Match("POST", path)
 		if !ok || !op.Destructive {
-			t.Errorf("POST %s: matched=%v, want the destructive /employees/{employee_id}/terminate", path, ok)
+			t.Errorf("POST %s: matched=%v, want the destructive /employees/{id}/terminate", path, ok)
 		}
 	}
 }

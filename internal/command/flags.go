@@ -360,6 +360,11 @@ func buildMultipartFields(app *App, cmd *cobra.Command, op *registry.Op, inputAr
 		for _, k := range keys {
 			switch v := m[k].(type) {
 			case []any:
+				// The API documents JSON arrays under the plain name; a form
+				// sends the same list as repeated name[] parts.
+				if _, known := fieldByName[k]; !known && fieldByName[k+"[]"] != nil {
+					k += "[]"
+				}
 				fvs := make([]httpx.FieldValue, 0, len(v))
 				for _, item := range v {
 					s, err := scalarString(item)
@@ -399,6 +404,9 @@ func buildMultipartFields(app *App, cmd *cobra.Command, op *registry.Op, inputAr
 			raw, _ := cmd.Flags().GetStringArray(f.Flag)
 			fvs := make([]httpx.FieldValue, 0, len(raw))
 			for _, v := range raw {
+				if err := validateTyped(f.Type, v, f.Flag); err != nil {
+					return nil, nil, err
+				}
 				if err := validateEnum(f.Enum, v, f.Flag); err != nil {
 					return nil, nil, err
 				}

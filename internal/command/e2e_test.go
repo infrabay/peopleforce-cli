@@ -62,7 +62,7 @@ func TestEmployeesListWireContract(t *testing.T) {
 		t.Errorf("X-API-KEY = %q", gotKey)
 	}
 	// Pairs follow spec parameter order, keys verbatim, repeated keys repeat.
-	want := "ids[]=12&ids[]=14&status=active&hired_on[gte]=2025-01-01"
+	want := "hired_on[gte]=2025-01-01&ids[]=12&ids[]=14&status=active"
 	if gotQuery != want {
 		t.Errorf("query = %q, want %q", gotQuery, want)
 	}
@@ -120,7 +120,7 @@ func TestAllPaginationLoops(t *testing.T) {
 	}
 }
 
-func TestTerminationReasonsUpdateHitsTypoPathVerbatim(t *testing.T) {
+func TestTerminationReasonsUpdate(t *testing.T) {
 	var gotMethod, gotPath, gotBody string
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		body, _ := io.ReadAll(r.Body)
@@ -134,8 +134,8 @@ func TestTerminationReasonsUpdateHitsTypoPathVerbatim(t *testing.T) {
 	if code != 0 {
 		t.Fatalf("exit = %d, stderr: %s", code, stderr)
 	}
-	if gotMethod != "PUT" || gotPath != "/termintation_reasons/5" {
-		t.Errorf("request = %s %s, want PUT /termintation_reasons/5 (typo preserved)", gotMethod, gotPath)
+	if gotMethod != "PUT" || gotPath != "/termination_reasons/5" {
+		t.Errorf("request = %s %s, want PUT /termination_reasons/5", gotMethod, gotPath)
 	}
 	if gotBody != `{"name":"Better offer"}` {
 		t.Errorf("body = %s", gotBody)

@@ -43,7 +43,7 @@ type Client struct {
 // substituted (values path-escaped by the caller via BuildPath).
 type Request struct {
 	Method      string
-	Path        string // e.g. "/employees/123" or "/termintation_reasons/5" — sent verbatim
+	Path        string // e.g. "/employees/123" — sent verbatim
 	Query       []QueryPair
 	Body        []byte
 	ContentType string // required when Body != nil

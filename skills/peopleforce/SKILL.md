@@ -95,12 +95,13 @@ terminal raw.
 
 ```bash
 peopleforce commands              # entire command tree as JSON, one call
-peopleforce api ops               # all ~200 API operations (method, path)
+peopleforce api ops               # all ~280 API operations (method, path)
 peopleforce api describe GET /employees   # params/body schema of one op
 ```
 
-Curated commands cover employees, leave, tasks, teams, departments, divisions,
-locations, positions, holidays, calendars, termination reference data. Every
+Curated commands cover employees, leave, overtime, tasks, teams, departments,
+divisions, locations, positions, holidays, calendars, termination reference
+data, webhooks. Every
 other endpoint is reachable through the escape hatch:
 
 ```bash
@@ -163,8 +164,16 @@ peopleforce employees update 101 --set github=octocat                        # w
 peopleforce employees get 101 --jq '.data.fields.github.value' --raw          # read: nested
 ```
 
-Note: `employees list` returns a slim record without `fields`; use
-`employees get` (or the bulk-update report's `data`) to read custom fields.
+Note: `employees list` returns a slim record without `fields`. Name the custom
+fields you need with `--include-fields` (repeatable), or use `employees get`:
+
+```bash
+peopleforce employees list --all --include-fields github --jq '.data[] | {id, github: .fields.github.value}'
+```
+
+`--created-at-*` and `--updated-at-*` filters take Unix epoch seconds, not
+dates; the API rejects anything else. `--hired-on-*` and other date filters
+take `YYYY-MM-DD`.
 
 ## Writing data
 
@@ -176,8 +185,8 @@ Note: `employees list` returns a slim record without `fields`; use
 - Always preview mutations first with `--dry-run` (prints method/URL/body,
   sends nothing). `auth login --dry-run` names the profile and config path
   and never prints the key.
-- Destructive operations (deletes, `employees terminate`) require `--yes`
-  in non-interactive mode — there are no interactive prompts without a TTY.
+- Guarded operations (deletes, `employees terminate`, `webhooks create` and
+  the `/employees/.../bulk` PATCHes) require `--yes` in non-interactive mode — there are no interactive prompts without a TTY.
 
 ## Pagination and limits
 

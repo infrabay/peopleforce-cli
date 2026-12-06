@@ -84,7 +84,12 @@ func newAPIDescribeCommand(app *App) *cobra.Command {
 			method := strings.ToUpper(args[0])
 			op, ok := registry.Find(method, args[1])
 			if !ok {
-				return usageErr("no operation %s %s — run `peopleforce api ops` to list all; note some upstream paths contain typos (e.g. /termintation_reasons)", method, args[1])
+				// Placeholder names change between spec versions, so accept any
+				// name, and a concrete path such as /employees/42 too.
+				op, ok = registry.Match(method, args[1])
+			}
+			if !ok {
+				return usageErr("no operation %s %s — run `peopleforce api ops` to list all", method, args[1])
 			}
 			data, err := json.Marshal(op)
 			if err != nil {

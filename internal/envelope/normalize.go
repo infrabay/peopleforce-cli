@@ -3,7 +3,7 @@
 //
 //	{"data": <resource(s)>, "meta": {...}}
 //
-// The OpenAPI spec is wrong about responses in ~50 places (missing schemas,
+// The published OpenAPI spec has been wrong about responses (missing schemas,
 // wrong content types), so normalization is driven purely by the JSON that
 // comes back, never by the spec.
 package envelope
@@ -35,7 +35,8 @@ var nullJSON = json.RawMessage("null")
 //  2. {data: {...}}                                      — standard singles
 //  3. {data: null}                                       — normalized to []
 //  4. bare resource object or array (no envelope)        — wrapped as data
-//  5. {records: [...], errors: [...]}                    — bulk operations
+//  5. {records: [...], errors: [...]}, or each as        — bulk operations
+//     {count: N, data: [...]}
 //  6. empty body / 204                                   — data: null
 //
 // Extra top-level keys next to data/metadata (e.g. the stray "page" on
@@ -67,9 +68,10 @@ func Normalize(body []byte, status int) Normalized {
 	//
 	// Only an object that is *nothing but* records (+errors) is unwrapped: a
 	// real resource that happens to carry a records field keeps its shape.
-	if records, ok := top["records"]; ok && isBulkEnvelope(top) {
+	if _, ok := top["records"]; ok && isBulkEnvelope(top) {
+		records := bulkItems(top["records"])
 		if errs, ok := top["errors"]; ok {
-			meta["errors"] = json.RawMessage(errs)
+			meta["errors"] = bulkItems(errs)
 		}
 		addExtraKeys(meta, top, "records", "errors")
 		return Normalized{Data: normalizeNull(records, true), Meta: meta}
@@ -116,7 +118,20 @@ func isBulkEnvelope(top map[string]json.RawMessage) bool {
 			return false
 		}
 	}
-	return bytes.HasPrefix(bytes.TrimSpace(top["records"]), []byte("["))
+	return bytes.HasPrefix(bytes.TrimSpace(bulkItems(top["records"])), []byte("["))
+}
+
+// bulkItems returns the items of a records or errors member. The spec
+// documents both as {"count": N, "data": [...]}; a plain array passes through.
+func bulkItems(v json.RawMessage) json.RawMessage {
+	var counted struct {
+		Count *int            `json:"count"`
+		Data  json.RawMessage `json:"data"`
+	}
+	if err := json.Unmarshal(v, &counted); err == nil && counted.Count != nil && counted.Data != nil {
+		return counted.Data
+	}
+	return v
 }
 
 // HasBulkErrors reports whether a normalized bulk response carried a
