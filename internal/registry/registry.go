@@ -14,8 +14,8 @@ import (
 
 // EnvelopeKind describes the documented response shape of an operation.
 // The runtime normalizer is shape-driven and does not depend on this value;
-// it exists for help text and docs (the spec is wrong about responses in
-// ~50 places, so decoding always inspects the actual JSON).
+// it exists for help text and docs (the spec has been wrong about
+// responses, so decoding always inspects the actual JSON).
 type EnvelopeKind string
 
 const (
@@ -82,8 +82,8 @@ type Op struct {
 	// operations reachable only through `peopleforce api call`.
 	Command string `json:"command,omitempty"`
 
-	Method      string `json:"method"` // GET/POST/PUT/DELETE
-	Path        string `json:"path"`   // literal path template — upstream typos preserved
+	Method      string `json:"method"` // GET/POST/PUT/PATCH/DELETE
+	Path        string `json:"path"`   // literal path template from the spec
 	Summary     string `json:"summary"`
 	Description string `json:"description,omitempty"`
 
@@ -93,8 +93,7 @@ type Op struct {
 	BodyKind   BodyKind    `json:"body_kind"`
 
 	Envelope EnvelopeKind `json:"envelope"`
-	// Paginated means the operation declares a page query param or returns
-	// Pagination metadata; either way Query carries a "page" param.
+	// Paginated means Query carries a "page" param.
 	Paginated   bool `json:"paginated,omitempty"`
 	Destructive bool `json:"destructive,omitempty"` // requires --yes (DELETE, terminate, ...)
 
@@ -124,7 +123,7 @@ func Find(method, path string) (*Op, bool) {
 // real paths rather than templates, so an exact Find never matches there.
 //
 // The most specific template wins: /employees/terminated and
-// /employees/{employee_id} both accept "/employees/terminated", and picking by
+// /employees/{id} both accept "/employees/terminated", and picking by
 // table order would make the result depend on where the generator emitted them.
 //
 // The path is matched in the form the API's router will see it, not as typed:

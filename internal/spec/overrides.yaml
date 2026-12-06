@@ -1,51 +1,119 @@
 # Manual curation over the vendored PeopleForce OpenAPI spec.
 # This is the ONLY hand-edited input to the registry generator (internal/gen).
 #
-# Key format: "METHOD /path/template" exactly as it appears in the spec —
-# including upstream typos (see /termintation_reasons below). The generator
-# fails if a key does not match any spec operation.
+# Key format: "METHOD /path/template" exactly as it appears in the spec. The
+# generator fails if a key does not match any spec operation.
 #
 # Fields per operation:
-#   command:     space-separated CLI command path; omit to leave the op
-#                reachable only via `peopleforce api call`
-#   destructive: override the default guard (default: true for DELETE)
-#   examples:    shown verbatim in --help
-#   query:       per-parameter overrides, keyed by literal wire name
-#   body:        per-field overrides, keyed by JSON/multipart field name
+#   command:      space-separated CLI command path; omit to leave the op
+#                 reachable only via `peopleforce api call`
+#   destructive:  override the default guard (default: true for DELETE)
+#   description:  replaces the operation description
+#   content_type: request encoding, when the spec declares several or no
+#                 longer documents the one the CLI sends
+#   examples:     shown verbatim in --help
+#   query:        per-parameter overrides, keyed by literal wire name
+#   body:         per-field overrides, keyed by JSON/multipart field name
+#
+# Fields per parameter: flag, type, description, required, add (declare a
+# parameter the spec omits), and for body fields skip and file_to_data_uri.
+#
+# The spec marks nearly every non-nullable write field as required, including
+# ones with a server-side default (tasks starts_on) and ones a partial update
+# does not need. `required: false` below keeps the CLI from rejecting calls it
+# used to send; the API still answers 4xx for a field it really needs.
 
 operations:
   # ── employees ──────────────────────────────────────────────────────────
   "GET /employees":
     command: employees list
+    query:
+      "fields[]":
+        flag: include-fields # --fields is the global output projection
+        description: Custom field to include under "fields", by internal_name
+      "ids[]": { description: Filter by employee ID }
+      "emails[]": { description: Filter by email }
+      "employee_numbers[]": { description: Filter by employee number }
+      manager_id: { description: Filter by the manager's employee ID }
+      status: { description: "Filter by status, default active" }
+      "hired_on[gte]": { description: Hired on or after this date }
+      "hired_on[lte]": { description: Hired on or before this date }
     examples:
       - peopleforce employees list --status active --ids 12 --ids 14
       - peopleforce employees list --hired-on-gte 2025-01-01 --all --jq '.data[] | {id, email}'
+      - peopleforce employees list --include-fields github --jq '.data[] | {id, github:.fields.github.value}'
   "POST /employees":
     command: employees create
+    description: &custom_fields |-
+      Custom fields are flat top-level body keys named after the field's
+      internal_name (see `peopleforce employee-fields list`): --set github=octocat.
+    body:
+      email: { required: false }
+      hired_on: { required: false }
+      # Custom fields of PeopleForce's demo company, not part of the API.
+      buddy: { skip: true }
+      favourite_colour: { skip: true }
+      languages: { skip: true }
+      shirt_size: { skip: true }
     examples:
       - peopleforce employees create --input @new-employee.json
       - peopleforce employees create --set first_name=Jane --set last_name=Doe --set email=jane@corp.co
-  "GET /employees/{employee_id}":
+  "GET /employees/{id}":
     command: employees get
     examples:
       - peopleforce employees get 123
-  "PUT /employees/{employee_id}":
+  "PUT /employees/{id}":
     command: employees update
+    description: *custom_fields
+    body:
+      # Custom fields of PeopleForce's demo company, not part of the API.
+      buddy: { skip: true }
+      favourite_colour: { skip: true }
+      languages: { skip: true }
+      shirt_size: { skip: true }
+      # Not flags, so that nobody terminates or locks out a person by way of a
+      # plain update: `employees terminate` demands --yes. Skipping only hides
+      # the flags; --set and --input still send these fields.
+      access: { skip: true }
+      termination_comment: { skip: true }
+      termination_effective_date: { skip: true }
+      termination_eligible_for_rehire: { skip: true }
+      termination_reason_id: { skip: true }
+      termination_type_id: { skip: true }
     examples:
       - peopleforce employees update 123 --set middle_name=Maria
+  # Bulk writes overwrite people data company-wide in one request, and the
+  # first one can also terminate through its termination_* fields.
+  "PATCH /employees/bulk":
+    destructive: true
+  "PATCH /employees/positions/bulk":
+    destructive: true
+  "PATCH /employees/salaries/bulk":
+    destructive: true
   "GET /employees/terminated":
     command: employees terminated
+    query:
+      "terminated_on[gte]": { description: Terminated on or after this date }
+      "terminated_on[lte]": { description: Terminated on or before this date }
   "GET /employees/birthdays":
     command: employees birthdays
+    query:
+      "date[gte]": { description: Birthdays on or after this date }
+      "date[lte]": { description: Birthdays on or before this date }
   "GET /employees/anniversaries":
     command: employees anniversaries
-  "GET /employees/{employee_id}/leave_balances":
+    query:
+      "date[gte]": { description: Anniversaries on or after this date }
+      "date[lte]": { description: Anniversaries on or before this date }
+  "GET /employees/{id}/leave_balances":
     command: employees leave-balances
     examples:
       - peopleforce employees leave-balances 123
-  "POST /employees/{employee_id}/terminate":
+  "POST /employees/{id}/terminate":
     command: employees terminate
     destructive: true
+    body:
+      comment: { required: false }
     examples:
       - peopleforce employees terminate 123 --effective-from 2026-08-01 --termination-type-id 1 --termination-reason-id 4 --eligible-for-rehire --dry-run
   "POST /employees/{id}/activate":
@@ -56,14 +124,18 @@ operations:
       avatar: { type: file, file_to_data_uri: true }
     examples:
       - peopleforce employees update-avatar 42 --avatar @photo.png
-  "GET /employees/{employee_id}/tasks":
+  "GET /employees/{id}/tasks":
     command: employees tasks
   "GET /employees/{employee_id}/salaries":
     command: employees salaries list
   "POST /employees/{employee_id}/salaries":
     command: employees salaries create
+    body:
+      comment: { required: false }
   "PUT /employees/{employee_id}/salaries/{id}":
     command: employees salaries update
+    body:
+      amount: { required: false }
   "DELETE /employees/{employee_id}/salaries/{id}":
     command: employees salaries delete
   "GET /employees/{employee_id}/documents":
@@ -72,26 +144,43 @@ operations:
     command: employees documents get
   "POST /employees/{employee_id}/documents":
     command: employees documents upload
+    content_type: multipart/form-data
+    body:
+      document: { required: false, description: File to upload }
+      document_folder_id: { type: integer }
+      url: { add: true, type: string, description: URL of an external document to link instead of uploading a file }
+      request_signature: { skip: true } # needs the nested attributes below
+      signature_provider_attributes: { skip: true } # no multipart encoding
     examples:
       - peopleforce employees documents upload 42 --document @contract.pdf --name "Contract" --document-folder-id 3
   "DELETE /employees/{employee_id}/documents/{id}":
     command: employees documents delete
   "GET /employees/{employee_id}/positions":
     command: employees positions
-  "GET /employees/{employee_id}/notes":
+  "GET /employees/{id}/notes":
     command: employees notes list
   "POST /employees/{employee_id}/notes":
     command: employees notes create
+    body:
+      created_by_id: { required: false }
 
   # ── leave ──────────────────────────────────────────────────────────────
   "GET /leave_requests":
     command: leave requests list
+    query:
+      "employee_ids[]": { description: Filter by employee ID }
+      "states[]": { description: Filter by state }
+      starts_on: { description: Requests starting on or after this date }
+      ends_on: { description: Requests ending on or before this date }
     examples:
       - peopleforce leave requests list --states pending --states approved --page 2
   "GET /leave_requests/{id}":
     command: leave requests get
   "POST /leave_requests":
     command: leave requests create
+    body:
+      description: { required: false, description: Details such as the reason for the leave }
+      skip_approval: { required: false, description: "Skip the approvals of the leave policy; the request is approved right away" }
     examples:
       - peopleforce leave requests create --set employee_id:=7 --set leave_type_id:=2 --set starts_on=2026-08-01 --set ends_on=2026-08-05
   "DELETE /leave_requests/{id}":
@@ -100,16 +189,27 @@ operations:
     command: leave requests pending
   "POST /leave_adjustments":
     command: leave adjustments create
+    body:
+      description: { required: false }
   "GET /leave_types":
     command: leave types list
   "GET /leave_policies":
     command: leave policies list
+    query:
+      # Undocumented, but honoured: page 2 of a one-page list is empty (2026-12-06).
+      page: { add: true, type: integer, description: Which page of results to return }
 
   # ── tasks ──────────────────────────────────────────────────────────────
   "GET /tasks":
     command: tasks list
+    query:
+      completed: { description: "Completed instead of open tasks, default false" }
   "POST /tasks":
     command: tasks create
+    body:
+      description: { description: What is to be done; HTML is allowed }
+      employee_id: { description: Employee the task is assigned to }
+      starts_on: { required: false, description: "Start date, default today" }
   "PUT /tasks/{id}/complete":
     command: tasks complete
     examples:
@@ -117,12 +217,53 @@ operations:
   "PUT /tasks/{id}/incomplete":
     command: tasks incomplete
 
+  # ── overtime ───────────────────────────────────────────────────────────
+  "GET /time/overtime_requests":
+    command: overtime list
+    query:
+      "date[gte]": { description: Overtime on or after this date }
+      "date[lte]": { description: Overtime on or before this date }
+      "employee_ids[]": { description: Filter by employee ID }
+      "states[]": { description: Filter by state }
+    examples:
+      - peopleforce overtime list --employee-ids 123 --date-gte 2026-11-01 --all
+  "GET /time/overtime_requests/{id}":
+    command: overtime get
+  "POST /time/overtime_requests":
+    command: overtime create
+  "PUT /time/overtime_requests/{id}":
+    command: overtime update
+  "DELETE /time/overtime_requests/{id}":
+    command: overtime delete
+
+  # ── webhooks ───────────────────────────────────────────────────────────
+  # There is no operation that lists subscriptions: keep the id that create
+  # returns. GET /webhooks/list returns a sample payload despite its name.
+  "POST /webhooks":
+    command: webhooks create
+    # Opens a lasting feed of employee data to an outside URL.
+    destructive: true
+    description: |-
+      PeopleForce will send employee data to the URL on every event, so this
+      needs --yes. Keep the returned id: the API cannot list subscriptions, and
+      deleting one needs it.
+    body:
+      event: { description: "Topic to subscribe to, such as employee_terminate" }
+    examples:
+      - peopleforce webhooks create --name Offboarding --url https://example.com/hook --event employee_terminate --dry-run
+  "GET /webhooks/list":
+    command: webhooks sample
+    query:
+      key: { description: "Topic, such as employee_terminate" }
+  "DELETE /webhooks/{id}":
+    command: webhooks delete
+
   # ── teams ──────────────────────────────────────────────────────────────
   "GET /teams":
     command: teams list
   "POST /teams":
     command: teams create
-    # The spec declares user_ids[] on the create body, but the backend ignores
+    # The spec declares user_ids on the create body, but the backend ignores
     # members here under either spelling. Verified against the live API on
     # 2026-07-28: POST /teams with "user_ids[]" returns 201 with team_members
     # empty, and with "user_ids" it returns 201 echoing the members back while
@@ -131,12 +272,15 @@ operations:
     # curated as `teams members add`. A flag that looks like it works and
     # silently drops people is worse than no flag, so it is dropped.
     body:
-      "user_ids[]": { skip: true }
+      user_ids: { skip: true }
+      description: { required: false }
     examples:
       - peopleforce teams create --name Platform --team-lead-id 123
       - peopleforce teams members add 42 --user-id 123   # members are added separately
   "PUT /teams/{id}":
     command: teams update
+    body:
+      name: { required: false }
   "DELETE /teams/{id}":
     command: teams delete
   "POST /teams/{team_id}/team_members":
@@ -159,18 +303,24 @@ operations:
     command: divisions create
   "PUT /divisions/{id}":
     command: divisions update
+    body:
+      name: { required: false }
   "DELETE /divisions/{id}":
     command: divisions delete
   "GET /locations":
     command: locations list
   "POST /locations":
     command: locations create
+    body:
+      time_zone: { required: false }
   "GET /positions":
     command: positions list
   "POST /positions":
     command: positions create
   "PUT /positions/{id}":
     command: positions update
+    body:
+      name: { required: false }
   "DELETE /positions/{id}":
     command: positions delete
 
@@ -184,37 +334,75 @@ operations:
   # ── recruitment (multipart ops need curated commands: `api call` is JSON-only) ──
   "POST /recruitment/candidates":
     command: recruitment candidates create
+    # The spec documents only a JSON body, whose resume is a string. The CLI
+    # keeps the multipart form documented before, which uploads the file.
+    content_type: multipart/form-data
+    body:
+      email: { required: false }
+      resume: { type: file, description: Resume file }
+      skills: { skip: true }
+      urls: { skip: true }
+      phone_numbers: { skip: true }
+      tag_ids: { skip: true }
+      "skills[]": { add: true, type: string }
+      "urls[]": { add: true, type: string }
+      "phone_numbers[]": { add: true, type: string }
+      "tag_ids[]": { add: true, type: integer }
     examples:
       - peopleforce recruitment candidates create --full-name "Jane Doe" --email j@x.co --resume @resume.pdf --skills go --skills sql
-  "POST /recruitment/candidates/{id}/documents":
+  "POST /recruitment/candidates/{candidate_id}/documents":
     command: recruitment candidates documents upload
     examples:
       - peopleforce recruitment candidates documents upload 77 --attachment @cv.pdf
 
+  # ── employee tables ────────────────────────────────────────────────────
+  # The spec lists the columns of the docs' demo table as body fields.
+  "POST /employees/{employee_id}/tables/{table_id}/rows":
+    description: &table_row Body keys are the internal names of the table's own columns (GET /employee_tables).
+    body:
+      device_type: { skip: true }
+      notes: { skip: true }
+  "PUT /employees/{employee_id}/tables/{table_id}/rows/{id}":
+    description: *table_row
+    body:
+      notes: { skip: true }
+
   # ── calendars & holidays ───────────────────────────────────────────────
   "GET /holidays":
     command: holidays list
+    # Undocumented, but honoured by the backend (checked live on 2026-12-06).
+    query:
+      starts_on: { add: true, type: string, description: Holidays on or after this date }
+      ends_on: { add: true, type: string, description: Holidays on or before this date }
+      "holiday_policy_ids[]": { add: true, type: integer, description: Filter by holiday policy ID }
+      "location_ids[]": { add: true, type: integer, description: Filter by location ID }
+  "GET /employees/{id}/holidays": # same filters, same check
+    query:
+      starts_on: { add: true, type: string, description: Holidays on or after this date }
+      ends_on: { add: true, type: string, description: Holidays on or before this date }
   "GET /calendars":
     command: calendars list
 
   # ── termination reference data ─────────────────────────────────────────
-  # NOTE: update/delete of termination reasons live under a misspelled
-  # upstream path ("termintation") that must be sent verbatim.
   "GET /termination_types":
     command: termination types list
   "POST /termination_types":
     command: termination types create
-  "PUT /termination_types/{termination_type_id}":
+  "PUT /termination_types/{id}":
     command: termination types update
-  "DELETE /termination_types/{termination_type_id}":
+    body:
+      name: { required: false }
+  "DELETE /termination_types/{id}":
     command: termination types delete
   "GET /termination_reasons":
     command: termination reasons list
   "POST /termination_reasons":
     command: termination reasons create
-  "PUT /termintation_reasons/{termination_reason_id}":
+  "PUT /termination_reasons/{id}":
     command: termination reasons update
+    body:
+      name: { required: false }
     examples:
       - peopleforce termination reasons update 5 --set name="Better offer"
-  "DELETE /termintation_reasons/{termination_reason_id}":
+  "DELETE /termination_reasons/{id}":
     command: termination reasons delete

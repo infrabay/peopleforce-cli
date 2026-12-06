@@ -92,14 +92,14 @@ func TestBuildPath(t *testing.T) {
 		t.Errorf("BuildPath() = %q", got)
 	}
 
-	// The upstream typo path must survive verbatim.
-	got, err = BuildPath("/termintation_reasons/{termination_reason_id}", map[string]string{
+	// A top-level resource.
+	got, err = BuildPath("/termination_reasons/{termination_reason_id}", map[string]string{
 		"termination_reason_id": "5",
 	})
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got != "/termintation_reasons/5" {
+	if got != "/termination_reasons/5" {
 		t.Errorf("BuildPath() = %q", got)
 	}
 

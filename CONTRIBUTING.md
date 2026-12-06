@@ -20,7 +20,8 @@ access.
 
 ## How the code is organised
 
-- `internal/spec/peopleforce-openapi.json` is the vendored upstream spec;
+- `internal/spec/peopleforce-openapi.json` is the vendored upstream spec,
+  refreshed with `make update-spec` (`internal/specfetch`);
   `internal/spec/overrides.yaml` curates it (command names, flags, which
   operations are destructive).
 - `internal/gen` compiles both into `internal/registry/registry.gen.go` and

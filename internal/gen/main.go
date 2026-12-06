@@ -1,4 +1,4 @@
-// Command gen compiles the vendored PeopleForce OpenAPI 3.1 spec plus
+// Command gen compiles the vendored PeopleForce OpenAPI spec plus
 // overrides.yaml into the static registry the binary ships with
 // (internal/registry/registry.gen.go) and a golden snapshot
 // (testdata/golden/commands.json) that CI diffs on spec updates.
@@ -11,6 +11,7 @@ package main
 import (
 	"bytes"
 	"encoding/json"
+	"errors"
 	"flag"
 	"fmt"
 	"go/format"
@@ -34,36 +35,36 @@ type overridesFile struct {
 }
 
 type opOverride struct {
-	Command     string                   `yaml:"command"`
-	Destructive *bool                    `yaml:"destructive"`
+	Command     string `yaml:"command"`
+	Destructive *bool  `yaml:"destructive"`
+	Description string `yaml:"description"`
+	// ContentType picks the request body to compile when the spec declares
+	// several, or forces one it no longer documents (see "add" for fields).
+	ContentType string                   `yaml:"content_type"`
 	Examples    []string                 `yaml:"examples"`
 	Query       map[string]fieldOverride `yaml:"query"`
 	Body        map[string]fieldOverride `yaml:"body"`
 }
 
 type fieldOverride struct {
+	// Flag replaces the derived flag name, e.g. when it collides with a
+	// global flag.
+	Flag          string `yaml:"flag"`
 	Type          string `yaml:"type"`
 	Description   string `yaml:"description"`
 	FileToDataURI bool   `yaml:"file_to_data_uri"`
-	// Skip drops a field the spec declares but the backend ignores. Use it
-	// only with evidence from a live call: a flag that looks like it works
-	// and silently does nothing is worse than no flag at all.
+	// Skip drops a field the spec declares: one the backend ignores (with
+	// evidence from a live call: a flag that looks like it works and silently
+	// does nothing is worse than no flag at all), or one that must not be a
+	// plain flag. --set and --input can still send the field.
 	Skip bool `yaml:"skip"`
-}
-
-// fixDescription repairs systematic upstream description bugs: the "Fitler"
-// typo, and range filters whose before/after wording is swapped (gte/gt mean
-// "on or after", lte/lt mean "on or before" — the spec says the opposite for
-// hired_on, terminated_on and several others).
-func fixDescription(wire, desc string) string {
-	desc = strings.ReplaceAll(desc, "Fitler", "Filter")
-	switch {
-	case strings.HasSuffix(wire, "[gte]") || strings.HasSuffix(wire, "[gt]"):
-		desc = strings.ReplaceAll(desc, " or before", " or after")
-	case strings.HasSuffix(wire, "[lte]") || strings.HasSuffix(wire, "[lt]"):
-		desc = strings.ReplaceAll(desc, " or after", " or before")
-	}
-	return desc
+	// Required replaces the spec's required marker. A field wrongly marked
+	// required blocks a valid call before it is sent, while a missing marker
+	// only costs an HTTP 4xx that names the field.
+	Required *bool `yaml:"required"`
+	// Add declares a parameter the backend accepts but the spec omits. It
+	// needs a type, and fails once the spec declares the parameter itself.
+	Add bool `yaml:"add"`
 }
 
 func main() {
@@ -237,6 +238,12 @@ func compileOp(method, path string, item *v3.PathItem, specOp *v3.Operation, ov 
 	if ov.Destructive != nil {
 		op.Destructive = *ov.Destructive
 	}
+	if ov.Description != "" {
+		op.Description = ov.Description
+	}
+	if err := checkOverrideValues(ov); err != nil {
+		return op, err
+	}
 	if op.Summary == "" {
 		op.Summary = strings.ToLower(method) + " " + path
 	}
@@ -261,16 +268,30 @@ func compileOp(method, path string, item *v3.PathItem, specOp *v3.Operation, ov 
 	}
 	for _, name := range order {
 		p := params[name]
+		// A repeatable flag takes one element at a time, so its type and enum
+		// are those of the array's items.
+		repeatable := strings.HasSuffix(name, "[]")
+		schema := schemaOf(p.Schema)
+		if repeatable {
+			schema = elementSchema(schema)
+		}
+		desc := strings.TrimSpace(p.Description)
+		if desc == "" {
+			desc = strings.TrimSpace(schemaDescription(schemaOf(p.Schema)))
+		}
 		q := registry.Param{
 			WireName:    name,
 			Flag:        flagName(name),
-			Type:        schemaParamType(schemaOf(p.Schema)),
-			Repeatable:  strings.HasSuffix(name, "[]"),
+			Type:        schemaParamType(schema),
+			Repeatable:  repeatable,
 			Required:    p.Required != nil && *p.Required,
-			Enum:        enumValues(schemaOf(p.Schema)),
-			Description: fixDescription(name, strings.TrimSpace(p.Description)),
+			Enum:        enumValues(schema),
+			Description: desc,
 		}
 		if fo, ok := ov.Query[name]; ok {
+			if fo.Add {
+				return op, fmt.Errorf("query override %q sets add, but the spec declares the parameter", name)
+			}
 			// fieldOverride is shared with the body: map, but these two keys are
 			// only read while compiling body fields. KnownFields validation
 			// accepts them here, so without this guard `skip: true` under query:
@@ -281,11 +302,17 @@ func compileOp(method, path string, item *v3.PathItem, specOp *v3.Operation, ov 
 			if fo.FileToDataURI {
 				return op, fmt.Errorf("query override %q sets file_to_data_uri, which is only honoured for body fields", name)
 			}
+			if fo.Flag != "" {
+				q.Flag = fo.Flag
+			}
 			if fo.Type != "" {
 				q.Type = registry.ParamType(fo.Type)
 			}
 			if fo.Description != "" {
 				q.Description = fo.Description
+			}
+			if fo.Required != nil {
+				q.Required = *fo.Required
 			}
 		}
 		if name == "page" {
@@ -293,19 +320,21 @@ func compileOp(method, path string, item *v3.PathItem, specOp *v3.Operation, ov 
 		}
 		op.Query = append(op.Query, q)
 	}
-
-	// A few operations document a Pagination-shaped 200 response yet never
-	// declare ?page= — a spec omission, not a backend one: /audits provably
-	// serves 93 distinct pages. Synthesize the parameter rather than only
-	// setting the flag, because --all's resume hint tells the operator to
-	// re-run with --page, which cobra rejects unless the command registers it.
-	if responseRefsPagination(specOp) && !op.Paginated {
-		op.Paginated = true
+	for _, name := range addedFields(ov.Query) {
+		fo := ov.Query[name]
+		if fo.Type == "" || fo.Skip || fo.FileToDataURI {
+			return op, fmt.Errorf("query override %q with add needs a type, and neither skip nor file_to_data_uri", name)
+		}
+		if name == "page" {
+			op.Paginated = true
+		}
 		op.Query = append(op.Query, registry.Param{
-			WireName:    "page",
-			Flag:        "page",
-			Type:        registry.TypeInteger,
-			Description: "A cursor for pagination across multiple pages of results. Undeclared in the spec; the response carries pagination metadata.",
+			WireName:    name,
+			Flag:        overriddenFlag(name, fo),
+			Type:        registry.ParamType(fo.Type),
+			Repeatable:  strings.HasSuffix(name, "[]"),
+			Required:    fo.Required != nil && *fo.Required,
+			Description: fo.Description,
 		})
 	}
 
@@ -316,7 +345,7 @@ func compileOp(method, path string, item *v3.PathItem, specOp *v3.Operation, ov 
 	if err := checkFieldOverrides(&op, ov, skipped); err != nil {
 		return op, err
 	}
-	if err := checkFlagCollisions(&op); err != nil {
+	if err := checkFlagCollisions(&op, ov.Body); err != nil {
 		return op, err
 	}
 	return op, nil
@@ -363,6 +392,16 @@ func checkFieldOverrides(op *registry.Op, ov opOverride, skippedBody []string) e
 		return err
 	}
 
+	// A multipart form has no encoding for nested values: arrays travel as
+	// repeated name[] parts, and objects are rejected at runtime.
+	if op.BodyKind == registry.BodyMultipart {
+		for _, f := range op.Body {
+			if f.Type == registry.TypeArray || f.Type == registry.TypeObject {
+				return fmt.Errorf("body field %q is an %s in a multipart form: skip it, and add %q for an array", f.Name, f.Type, f.Name+"[]")
+			}
+		}
+	}
+
 	// Only curated operations register body flags; uncurated ones are reached
 	// through `api call`, which takes raw JSON and never expands @path.
 	if op.Command == "" || op.BodyKind != registry.BodyJSON {
@@ -378,23 +417,15 @@ func checkFieldOverrides(op *registry.Op, ov opOverride, skippedBody []string) e
 }
 
 func compileBody(op *registry.Op, specOp *v3.Operation, ov opOverride) (skipped []string, _ error) {
-	// 14 GET operations carry accidental copy-pasted request bodies (some
-	// with bogus $ref-with-sibling schemas). GET never takes a body here.
-	if op.Method == "GET" {
+	if op.Method == "GET" { // never takes a body here, whatever the spec says
+		if ov.ContentType != "" {
+			return nil, errors.New("content_type is set on a GET operation")
+		}
 		return nil, nil
 	}
-	rb := specOp.RequestBody
-	if rb == nil || rb.Content == nil {
-		return nil, nil
-	}
-	var mediaType string
-	var media *v3.MediaType
-	for pair := rb.Content.First(); pair != nil; pair = pair.Next() {
-		mediaType, media = pair.Key(), pair.Value()
-		break // the spec never declares more than one request content type
-	}
-	if media == nil {
-		return nil, nil // 14 GETs carry an accidental empty requestBody {"content": {}}
+	mediaType, media, err := requestMedia(specOp, ov.ContentType)
+	if err != nil || mediaType == "" {
+		return nil, err
 	}
 
 	switch {
@@ -406,9 +437,27 @@ func compileBody(op *registry.Op, specOp *v3.Operation, ov opOverride) (skipped 
 		return nil, fmt.Errorf("unsupported request content type %q", mediaType)
 	}
 
+	added := func() error {
+		for _, name := range addedFields(ov.Body) {
+			fo := ov.Body[name]
+			if fo.Type == "" || fo.Skip {
+				return fmt.Errorf("body override %q with add needs a type and no skip", name)
+			}
+			op.Body = append(op.Body, registry.BodyField{
+				Name:          name,
+				Flag:          overriddenFlag(name, fo),
+				Type:          registry.ParamType(fo.Type),
+				Required:      fo.Required != nil && *fo.Required,
+				Description:   fo.Description,
+				Repeatable:    strings.HasSuffix(name, "[]"),
+				FileToDataURI: fo.FileToDataURI,
+			})
+		}
+		return nil
+	}
 	schema := schemaOf(media.Schema)
 	if schema == nil || schema.Properties == nil {
-		return nil, nil
+		return nil, added()
 	}
 	required := map[string]bool{}
 	for _, r := range schema.Required {
@@ -417,22 +466,32 @@ func compileBody(op *registry.Op, specOp *v3.Operation, ov opOverride) (skipped 
 	for pair := schema.Properties.First(); pair != nil; pair = pair.Next() {
 		name := pair.Key()
 		if name == "" {
-			continue // update_avatar has a bogus empty-named property
+			continue
 		}
 		fieldSchema := schemaOf(pair.Value())
+		desc := strings.TrimSpace(schemaDescription(fieldSchema))
+		if strings.HasSuffix(name, "[]") {
+			fieldSchema = elementSchema(fieldSchema)
+		}
 		f := registry.BodyField{
 			Name:        name,
 			Flag:        flagName(name),
 			Type:        schemaParamType(fieldSchema),
 			Required:    required[name],
 			Enum:        enumValues(fieldSchema),
-			Description: strings.TrimSpace(schemaDescription(fieldSchema)),
+			Description: desc,
 			Repeatable:  strings.HasSuffix(name, "[]"),
 		}
 		if fo, ok := ov.Body[name]; ok {
+			if fo.Add {
+				return nil, fmt.Errorf("body override %q sets add, but the spec declares the field", name)
+			}
 			if fo.Skip {
 				skipped = append(skipped, name)
 				continue
+			}
+			if fo.Flag != "" {
+				f.Flag = fo.Flag
 			}
 			if fo.Type != "" {
 				f.Type = registry.ParamType(fo.Type)
@@ -440,11 +499,106 @@ func compileBody(op *registry.Op, specOp *v3.Operation, ov opOverride) (skipped 
 			if fo.Description != "" {
 				f.Description = fo.Description
 			}
+			if fo.Required != nil {
+				f.Required = *fo.Required
+			}
 			f.FileToDataURI = fo.FileToDataURI
 		}
 		op.Body = append(op.Body, f)
 	}
-	return skipped, nil
+	return skipped, added()
+}
+
+// requestMedia picks the request body to compile. The CLI sends one content
+// type per operation, so a choice between several is made in overrides.yaml
+// rather than by declaration order.
+func requestMedia(specOp *v3.Operation, want string) (string, *v3.MediaType, error) {
+	type body struct {
+		name  string
+		media *v3.MediaType
+	}
+	var bodies []body
+	if rb := specOp.RequestBody; rb != nil && rb.Content != nil {
+		for pair := rb.Content.First(); pair != nil; pair = pair.Next() {
+			bodies = append(bodies, body{pair.Key(), pair.Value()})
+		}
+	}
+	switch {
+	case len(bodies) == 0 && want != "":
+		return "", nil, fmt.Errorf("content_type %q is set, but the spec declares no request body", want)
+	case len(bodies) == 0:
+		return "", nil, nil
+	case want != "":
+		for _, b := range bodies {
+			if b.name == want {
+				return b.name, b.media, nil
+			}
+		}
+		// Forced: an encoding the backend accepts but the spec no longer
+		// documents. The documented fields still apply.
+		if len(bodies) == 1 {
+			return want, bodies[0].media, nil
+		}
+		return "", nil, fmt.Errorf("content_type %q is none of the declared ones", want)
+	case len(bodies) > 1:
+		return "", nil, fmt.Errorf("the spec declares %d request content types; pick one with content_type in overrides.yaml", len(bodies))
+	}
+	return bodies[0].name, bodies[0].media, nil
+}
+
+var (
+	flagRe     = regexp.MustCompile(`^[a-z0-9]+(-[a-z0-9]+)*$`)
+	paramTypes = map[registry.ParamType]bool{
+		registry.TypeString: true, registry.TypeInteger: true, registry.TypeNumber: true,
+		registry.TypeBoolean: true, registry.TypeObject: true, registry.TypeArray: true,
+		registry.TypeFile: true,
+	}
+)
+
+// checkOverrideValues rejects values that would otherwise reach the registry
+// as written: a misspelled type silently becomes an unvalidated string flag.
+func checkOverrideValues(ov opOverride) error {
+	for _, overrides := range []map[string]fieldOverride{ov.Query, ov.Body} {
+		for name, fo := range overrides {
+			if fo.Type != "" && !paramTypes[registry.ParamType(fo.Type)] {
+				return fmt.Errorf("override %q has an unknown type %q", name, fo.Type)
+			}
+			if fo.Flag != "" && (!flagRe.MatchString(fo.Flag) || reservedFlags[fo.Flag]) {
+				return fmt.Errorf("override %q has an invalid or reserved flag %q", name, fo.Flag)
+			}
+		}
+	}
+	return nil
+}
+
+func overriddenFlag(name string, fo fieldOverride) string {
+	if fo.Flag != "" {
+		return fo.Flag
+	}
+	return flagName(name)
+}
+
+// addedFields returns the names of the overrides that set add, sorted to keep
+// the generated files deterministic.
+func addedFields(overrides map[string]fieldOverride) []string {
+	var names []string
+	for name, fo := range overrides {
+		if fo.Add {
+			names = append(names, name)
+		}
+	}
+	sort.Strings(names)
+	return names
+}
+
+// elementSchema returns the items schema of an array, or s itself.
+func elementSchema(s *base.Schema) *base.Schema {
+	if s != nil && s.Items != nil && s.Items.IsA() {
+		if items := schemaOf(s.Items.A); items != nil {
+			return items
+		}
+	}
+	return s
 }
 
 func schemaOf(sp *base.SchemaProxy) *base.Schema {
@@ -461,9 +615,8 @@ func schemaDescription(s *base.Schema) string {
 	return s.Description
 }
 
-// schemaParamType maps a 3.1 schema to the CLI value type. Binary formats
-// (including oneOf branches, as in the employee-document upload field)
-// become file fields.
+// schemaParamType maps a schema to the CLI value type. Binary schemas,
+// including oneOf branches, become file fields.
 func schemaParamType(s *base.Schema) registry.ParamType {
 	if s == nil {
 		return registry.TypeString
@@ -499,19 +652,26 @@ func schemaParamType(s *base.Schema) registry.ParamType {
 	return registry.TypeString
 }
 
+// isBinary looks one oneOf level deep: branches may refer back to s.
 func isBinary(s *base.Schema) bool {
 	if s == nil {
 		return false
 	}
-	if s.Format == "binary" {
+	if isRawFile(s) {
 		return true
 	}
 	for _, of := range s.OneOf {
-		if sub := schemaOf(of); sub != nil && sub.Format == "binary" {
+		if sub := schemaOf(of); sub != nil && isRawFile(sub) {
 			return true
 		}
 	}
 	return false
+}
+
+// isRawFile recognises the 3.0 spelling of a file part (format: binary) and
+// the 3.1+ one: a media type without a content encoding such as base64.
+func isRawFile(s *base.Schema) bool {
+	return s.Format == "binary" || (s.ContentMediaType != "" && s.ContentEncoding == "")
 }
 
 func enumValues(s *base.Schema) []string {
@@ -571,45 +731,6 @@ func detectEnvelope(specOp *v3.Operation) registry.EnvelopeKind {
 	return registry.EnvelopeUnknown
 }
 
-// responseRefsPagination reports whether the 200 response body declares the
-// shared Pagination component ({page, pages, count, items}), which every
-// page-able collection endpoint returns under "metadata".
-func responseRefsPagination(specOp *v3.Operation) bool {
-	if specOp.Responses == nil || specOp.Responses.Codes == nil {
-		return false
-	}
-	resp, ok := specOp.Responses.Codes.Get("200")
-	if !ok || resp == nil || resp.Content == nil {
-		return false
-	}
-	for mt := resp.Content.First(); mt != nil; mt = mt.Next() {
-		schema := schemaOf(mt.Value().Schema)
-		if schema == nil || schema.Properties == nil {
-			continue
-		}
-		for prop := schema.Properties.First(); prop != nil; prop = prop.Next() {
-			if isPaginationSchema(prop.Value()) {
-				return true
-			}
-		}
-	}
-	return false
-}
-
-func isPaginationSchema(sp *base.SchemaProxy) bool {
-	if sp == nil {
-		return false
-	}
-	if sp.IsReference() {
-		return strings.HasSuffix(sp.GetReference(), "/Pagination")
-	}
-	// The spec writes the metadata property as a $ref with a sibling
-	// "type": "object", which some readers collapse into an inline copy of the
-	// component rather than keeping the reference.
-	s := sp.Schema()
-	return s != nil && s.Title == "Pagination"
-}
-
 // flagName converts a literal wire name to a CLI flag:
 // "employee_ids[]" → "employee-ids", "hired_on[gte]" → "hired-on-gte".
 func flagName(wire string) string {
@@ -656,7 +777,7 @@ var reservedFlags = map[string]bool{
 	"verbose": true, "version": true,
 }
 
-func checkFlagCollisions(op *registry.Op) error {
+func checkFlagCollisions(op *registry.Op, body map[string]fieldOverride) error {
 	seen := map[string]string{}
 	claim := func(flag, what string) error {
 		if reservedFlags[flag] {
@@ -675,7 +796,8 @@ func checkFlagCollisions(op *registry.Op) error {
 	}
 	for i := range op.Body {
 		f := &op.Body[i]
-		if _, dup := seen[f.Flag]; dup || reservedFlags[f.Flag] {
+		// A name chosen in overrides.yaml is never changed behind its back.
+		if _, dup := seen[f.Flag]; (dup || reservedFlags[f.Flag]) && body[f.Name].Flag == "" {
 			f.Flag = "body-" + f.Flag // rare: body field shadowed by a query param or global
 		}
 		if err := claim(f.Flag, "body field "+f.Name); err != nil {
