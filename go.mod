@@ -2,7 +2,7 @@ module github.com/infrabay/peopleforce-cli
 
 go 1.26.5
 
-toolchain go1.27.4
+toolchain go1.27.5
 
 require (
 	github.com/BurntSushi/toml v1.6.0
