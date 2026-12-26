@@ -65,7 +65,8 @@ func TestCompile(t *testing.T) {
   "POST /things":
     body:
       name: { required: false }
-      tags: { skip: true }
+      tags: { skip: true, guarded: true }
+      "ids[]": { guarded: true }
       extra: { add: true, type: boolean, flag: more }`)
 	if err != nil {
 		t.Fatal(err)
@@ -89,6 +90,10 @@ func TestCompile(t *testing.T) {
 	}
 	if !query["page"].Required || !ops["GET /things"].Paginated {
 		t.Errorf("page = %+v, paginated = %v", query["page"], ops["GET /things"].Paginated)
+	}
+
+	if got := strings.Join(ops["POST /things"].GuardedFields, ","); got != "ids[],tags" {
+		t.Errorf("guarded fields = %q, want ids[] and the skipped tags", got)
 	}
 
 	body := map[string]registry.BodyField{}
@@ -138,6 +143,12 @@ func TestCompileRejects(t *testing.T) {
   "GET /things": { query: { x: { add: true, type: integr } } }`, `unknown type "integr"`},
 		"reserved flag": {pickUpload + `
   "POST /things": { body: { name: { flag: yes } } }`, "reserved flag"},
+		"guarded query parameter": {pickUpload + `
+  "GET /things": { query: { since: { guarded: true } } }`, "only honoured for body fields"},
+		"guarded field in a form": {`
+  "POST /files": { content_type: multipart/form-data, body: { file: { guarded: true } } }`, "only honoured for JSON bodies"},
+		"guarded field on a destructive operation": {pickUpload + `
+  "POST /things": { destructive: true, body: { name: { guarded: true } } }`, "always needs --yes"},
 		"unknown field": {pickUpload + `
   "POST /things": { body: { nope: { required: false } } }`, "match no body field"},
 	} {

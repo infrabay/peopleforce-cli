@@ -19,7 +19,7 @@ import (
 const DefaultBaseURL = "https://app.peopleforce.io/api/public/v3"
 
 // authHeader carries the API key. It is not one of the headers net/http
-// strips on a cross-origin redirect, so dropCredentialsCrossHost does it.
+// strips on a cross-origin redirect, so checkRedirect does it.
 const authHeader = "X-API-KEY"
 
 // maxResponseBytes caps a single response body held in memory.
@@ -107,34 +107,48 @@ func (c *Client) httpClient() *http.Client {
 		if timeout == 0 {
 			timeout = 30 * time.Second
 		}
-		c.httpCached = &http.Client{Timeout: timeout, CheckRedirect: dropCredentialsCrossHost}
+		c.httpCached = &http.Client{Timeout: timeout, CheckRedirect: checkRedirect}
 	})
 	return c.httpCached
 }
 
-// dropCredentialsCrossHost strips the API key when a redirect leaves the
-// origin the request was aimed at. net/http does this automatically for
-// Authorization and Cookie, but the PeopleForce credential travels in a
-// custom header, so an open redirect on the API host — or any on-path
-// attacker when the base URL is http:// — would otherwise hand a full-scope
-// HR token to whatever host the redirect names.
+// checkRedirect strips the API key when a redirect leaves the origin the
+// request was aimed at. net/http does this automatically for Authorization and
+// Cookie, but the PeopleForce credential travels in a custom header, so an
+// open redirect on the API host — or any on-path attacker when the base URL is
+// http:// — would otherwise hand a full-scope HR token to whatever host the
+// redirect names.
 //
-// The key is not the only thing worth stealing: a 307/308 keeps the method
-// and resends the body, which for an employee create or a document upload is
-// the HR record itself. Only GET and HEAD carry no body, so any other method
-// stops at a cross-origin redirect instead of following it.
-func dropCredentialsCrossHost(req *http.Request, via []*http.Request) error {
+// It also never repeats a write, and never sends a body to another origin. A
+// 307/308 keeps the method and resends the body: to another origin that leaks
+// the HR record itself, and on the same origin it runs the write on a path that
+// the --yes guard has not checked. A 301/302/303 is followed with a GET, which
+// is no write. The caller gets the redirect itself as the response, with its
+// status.
+func checkRedirect(req *http.Request, via []*http.Request) error {
 	if len(via) >= 10 {
 		return fmt.Errorf("stopped after 10 redirects")
 	}
+	if !IsSafeMethod(req.Method) {
+		return http.ErrUseLastResponse
+	}
 	if req.URL.Host != via[0].URL.Host || req.URL.Scheme != via[0].URL.Scheme {
-		if req.Method != http.MethodGet && req.Method != http.MethodHead {
-			return fmt.Errorf("refusing to follow a redirect to another origin (%s://%s) for %s: it would resend the request body there",
-				req.URL.Scheme, req.URL.Host, req.Method)
+		if req.ContentLength != 0 { // a read can carry a body too
+			return http.ErrUseLastResponse
 		}
 		req.Header.Del(authHeader)
 	}
 	return nil
+}
+
+// IsSafeMethod reports whether a request with this method leaves the server
+// unchanged (RFC 9110, section 9.2.1).
+func IsSafeMethod(method string) bool {
+	switch method {
+	case http.MethodGet, http.MethodHead, http.MethodOptions, http.MethodTrace:
+		return true
+	}
+	return false
 }
 
 func (c *Client) logf(format string, args ...any) {

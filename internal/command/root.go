@@ -2,6 +2,7 @@
 package command
 
 import (
+	"errors"
 	"fmt"
 	"io"
 	"net/url"
@@ -200,7 +201,9 @@ func (a *App) resolveConfig() (*config.Resolved, error) {
 	}
 	r, err := config.Resolve(key, a.flagAPIURL, a.flagProfile)
 	if err != nil {
-		return nil, usageErr("loading config: %v", err)
+		ee := usageErr("loading config: %v", err)
+		ee.cause = err
+		return nil, ee
 	}
 	if r.Warning != "" {
 		fmt.Fprintf(a.Stderr, "warning: %s\n", r.Warning)
@@ -249,23 +252,26 @@ func (a *App) client() (*httpx.Client, error) {
 // all, so a config that cannot be resolved is not fatal here — but when it
 // does resolve, --api-url / PEOPLEFORCE_API_URL / the config file still decide
 // the host, or the preview would name an endpoint the real run never touches.
-func (a *App) previewClient() *httpx.Client {
-	c := &httpx.Client{}
-	if r, err := a.resolveConfig(); err == nil {
-		c.BaseURL = r.APIURL
-		return c
+func (a *App) previewClient() (*httpx.Client, error) {
+	r, err := a.resolveConfig()
+	if err == nil {
+		return &httpx.Client{BaseURL: r.APIURL}, nil
+	}
+	if errors.Is(err, config.ErrURL) {
+		return nil, err // the real run refuses this URL too
 	}
 	// Config resolution failed (unparseable file, missing profile). The flag
 	// and the environment do not depend on the config file, so they must still
 	// decide the host — otherwise the preview claims the production API while
 	// the real run would target somewhere else entirely.
-	switch {
-	case a.flagAPIURL != "":
-		c.BaseURL = a.flagAPIURL
-	default:
-		c.BaseURL = os.Getenv(config.EnvAPIURL)
+	url := a.flagAPIURL
+	if url == "" {
+		url = os.Getenv(config.EnvAPIURL)
 	}
-	return c
+	if err := config.CheckURL(url); err != nil {
+		return nil, usageErr("%v", err)
+	}
+	return &httpx.Client{BaseURL: url}, nil
 }
 
 // warnInsecureURL flags a plaintext API URL. A copy-pasted http:// base URL
@@ -284,14 +290,15 @@ func (a *App) warnInsecureURL(raw string) {
 
 // confirmDestructive enforces the guard on destructive operations: --yes,
 // or an interactive confirmation when a human is at the terminal.
-func (a *App) confirmDestructive(what string) error {
+// why completes the sentence "<what> <why>".
+func (a *App) confirmDestructive(what, why string) error {
 	if a.yes || a.dryRun {
 		return nil
 	}
 	if !isatty.IsTerminal(os.Stdin.Fd()) {
-		return usageErr("%s is destructive and requires --yes in non-interactive mode", what)
+		return usageErr("%s %s, so it requires --yes in non-interactive mode", what, why)
 	}
-	fmt.Fprintf(a.Stderr, "About to run %s. Type 'yes' to confirm: ", what)
+	fmt.Fprintf(a.Stderr, "About to run %s, which %s. Type 'yes' to confirm: ", what, why)
 	var answer string
 	_, _ = fmt.Fscanln(os.Stdin, &answer) // an unreadable answer stays "" and aborts below
 	if strings.TrimSpace(answer) != "yes" {
