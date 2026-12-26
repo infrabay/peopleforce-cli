@@ -83,6 +83,23 @@ func TestTerminationAndAccessFieldsNeedYes(t *testing.T) {
 	wantGuarded(t, srv.URL, rec, "not a known API v3 operation", "api", "call", "PATCH", "/employees/1", "--set", field+"=2026-01-01")
 }
 
+// These lose data that the name of the operation does not mention.
+func TestWritesThatDropDataNeedYes(t *testing.T) {
+	srv, rec := recordingServer(t)
+	wantGuarded(t, srv.URL, rec, "field_histories", "api", "call", "POST", "/employees/1/field_histories",
+		"--set", "internal_name=x", "--set", "effective_on=2026-01-01", "--set", "value=y")
+	wantGuarded(t, srv.URL, rec, "country_code", "api", "call", "PATCH", "/legal_entities/1", "--set", "country_code=DE")
+	if _, stderr, code := runCLI(t, srv.URL, "api", "call", "PATCH", "/legal_entities/1", "--set", "city=Kyiv"); code != 0 {
+		t.Errorf("ordinary legal entity update: exit = %d, stderr: %s", code, stderr)
+	}
+
+	env := map[string]string{"V4_API_KEY": "k", "V4_API_URL": srv.URL}
+	*rec = recorded{}
+	if _, stderr, code := runEnv(t, env, "", "v4", "api", "call", "PATCH", "/legal_entities/1", "--set", "country_code=DE"); code != ExitUsage || rec.method != "" {
+		t.Errorf("v4 country change without --yes: exit = %d, sent %+v, stderr: %s", code, *rec, stderr)
+	}
+}
+
 func TestOrdinaryUpdatesNeedNoYes(t *testing.T) {
 	srv, rec := recordingServer(t)
 	for _, args := range [][]string{

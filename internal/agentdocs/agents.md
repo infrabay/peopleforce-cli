@@ -16,7 +16,7 @@ This environment has `peopleforce` — a CLI for the PeopleForce HR API
   5 validation, 6 rate-limit, 7 server, 8 network, 9 a write whose
   answer could not be read or rendered (it may have been applied — do not
   blindly retry).
-- Discover: `peopleforce commands` (full tree, one call),
+- Discover: `peopleforce commands` (the v3 tree in one call; `v4 commands` for v4),
   `peopleforce api ops`, `peopleforce api describe GET /employees`.
 - Any endpoint without a curated command: `peopleforce api call GET '/path?query'`.
 - Filter output in-process: `--jq '.data[] | {id, email}'` or `--fields id,email`.

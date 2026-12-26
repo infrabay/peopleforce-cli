@@ -2121,7 +2121,8 @@
         }
       ],
       "body_kind": "json",
-      "envelope": "single"
+      "envelope": "single",
+      "destructive": true
     },
     {
       "method": "GET",
@@ -4219,7 +4220,10 @@
         }
       ],
       "body_kind": "json",
-      "envelope": "single"
+      "envelope": "single",
+      "guarded_fields": [
+        "country_code"
+      ]
     },
     {
       "method": "DELETE",

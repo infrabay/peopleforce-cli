@@ -984,8 +984,9 @@ var Ops = []Op{
 			{Name: "internal_name", Flag: "internal-name", Type: "string", Required: true},
 			{Name: "value", Flag: "value", Type: "string", Required: true},
 		},
-		BodyKind: "json",
-		Envelope: "single",
+		BodyKind:    "json",
+		Envelope:    "single",
+		Destructive: true,
 	},
 	{
 		Method:     "GET",
@@ -2008,8 +2009,9 @@ var Ops = []Op{
 			{Name: "vat_number", Flag: "vat-number", Type: "string"},
 			{Name: "vat_registered", Flag: "vat-registered", Type: "boolean"},
 		},
-		BodyKind: "json",
-		Envelope: "single",
+		BodyKind:      "json",
+		Envelope:      "single",
+		GuardedFields: []string{"country_code"},
 	},
 	{
 		Method:      "DELETE",

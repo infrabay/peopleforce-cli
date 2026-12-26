@@ -271,6 +271,24 @@ func TestV4AuthStatusReportsVisiblePeople(t *testing.T) {
 	}
 }
 
+// A proxy or a login page answers 200 to any key, and may repeat the key.
+func TestAuthStatusNeedsAJSONAnswer(t *testing.T) {
+	for _, body := range []string{"<html>", "you sent X-API-KEY: topsecret", "", " \n"} {
+		srv, log := keyServer(t, func(w http.ResponseWriter, r *http.Request) { fmt.Fprint(w, body) })
+		env := map[string]string{"API_KEY": "topsecret", "API_URL": srv.URL, "V4_API_KEY": "topsecret", "V4_API_URL": srv.URL}
+		for _, args := range [][]string{{"auth", "status"}, {"v4", "auth", "status"}} {
+			*log = nil
+			stdout, stderr, code := runEnv(t, env, "", args...)
+			if code != ExitServer || !strings.Contains(stdout, `"authenticated": false`) || !strings.Contains(stderr, "not JSON") || len(*log) != 1 {
+				t.Errorf("%v, body %q: exit = %d, want 7 after one request; sent %q\n%s%s", args, body, code, *log, stdout, stderr)
+			}
+			if strings.Contains(stdout+stderr, "topsecret") {
+				t.Errorf("%v, body %q: the key was printed\n%s%s", args, body, stdout, stderr)
+			}
+		}
+	}
+}
+
 func TestV4ArrayFiltersAreRepeatedWithBrackets(t *testing.T) {
 	srv, log := keyServer(t, nil)
 	env := map[string]string{"V4_API_KEY": "k", "V4_API_URL": srv.URL}
@@ -323,8 +341,8 @@ func parseList(t *testing.T, stdout string) listOutput {
 
 func TestV4AllFollowsTotalPages(t *testing.T) {
 	for _, args := range [][]string{
-		{"v4", "people", "list", "--status", "active", "--all"},
-		{"v4", "api", "call", "GET", "/people?status=active", "--all"},
+		{"v4", "people", "list", "--status", "active", "--per-page", "1", "--all"},
+		{"v4", "api", "call", "GET", "/people?per_page=1&status=active", "--all"},
 	} {
 		srv, log := pagedServer(t, 0)
 		env := map[string]string{"V4_API_KEY": "k", "V4_API_URL": srv.URL}
@@ -336,7 +354,14 @@ func TestV4AllFollowsTotalPages(t *testing.T) {
 		if len(got.Data) != 3 || got.Meta["pages"] != 3.0 || got.Meta["count"] != 3.0 || got.Meta["truncated"] != nil {
 			t.Errorf("%v: %s", args, stdout)
 		}
-		if len(*log) != 3 || (*log)[2] != "GET /people?status=active&page=3 k" {
+		// Every page repeats the filters: page 2 of another page size holds
+		// other people.
+		for i, sent := range *log {
+			if want := fmt.Sprintf("GET /people?per_page=1&status=active&page=%d k", i+1); sent != want {
+				t.Errorf("%v: request %d = %q, want %q", args, i+1, sent, want)
+			}
+		}
+		if len(*log) != 3 {
 			t.Errorf("%v: sent %q", args, *log)
 		}
 	}
@@ -382,6 +407,8 @@ func TestAPICallAllRejectsWhatItCannotPage(t *testing.T) {
 		{"v4", "api", "call", "GET", "/people", "--all", "--page", "0"},
 		{"v4", "api", "call", "GET", "/people", "--all", "--max-pages", "0"},
 		{"v4", "api", "call", "GET", "/people", "--page", "2"},
+		{"v4", "api", "call", "GET", "/people", "--page", "1"},
+		{"v4", "api", "call", "GET", "/people", "--max-pages", "3"},
 		{"api", "call", "GET", "/employees", "--all"}, // v3 is unchanged
 	} {
 		if _, stderr, code := runEnv(t, env, "", args...); code != ExitUsage {

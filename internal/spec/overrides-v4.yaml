@@ -9,7 +9,7 @@ operations:
   "GET /people":
     command: v4 people list
     query:
-      # Page numbers depend on both, so --all adds them to its resume hint.
+      # Page numbers depend on per_page and offset: resume --all with the same values.
       <<: &paging
         page: { description: Page number }
         per_page: { description: "Results per page, default 50, documented maximum 100" }
@@ -88,6 +88,10 @@ operations:
     query: *paging
 
   # ── not curated ────────────────────────────────────────────────────────
+  # "A country change removes any previous military accounting setup."
+  "PATCH /legal_entities/{id}":
+    body:
+      country_code: { guarded: true }
   "GET /pulse/engagement_survey_responses":
     query:
       "fields[]": { flag: include-fields } # --fields is the global output projection

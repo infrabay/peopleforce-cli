@@ -421,8 +421,9 @@ var OpsV4 = []Op{
 			{Name: "vat_number", Flag: "vat-number", Type: "string", Description: "VAT number. Send null or an empty string to clear it."},
 			{Name: "vat_registered", Flag: "vat-registered", Type: "boolean", Description: "Whether the legal entity is registered for VAT"},
 		},
-		BodyKind: "json",
-		Envelope: "single",
+		BodyKind:      "json",
+		Envelope:      "single",
+		GuardedFields: []string{"country_code"},
 	},
 	{
 		Method:      "DELETE",

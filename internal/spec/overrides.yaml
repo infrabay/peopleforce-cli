@@ -98,6 +98,13 @@ operations:
     destructive: false
   "DELETE /time/timesheet_entries/bulk":
     destructive: true
+  # Named "create", but it replaces the value already recorded for that date.
+  "POST /employees/{employee_id}/field_histories":
+    destructive: true
+  # "A country change removes any previous military accounting setup."
+  "PATCH /legal_entities/{id}":
+    body:
+      country_code: { guarded: true }
   "GET /employees/terminated":
     command: employees terminated
     query:

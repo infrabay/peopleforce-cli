@@ -42,9 +42,9 @@ func newAuthCommand(app *App, api *apiVersion) *cobra.Command {
 (` + "$XDG_CONFIG_HOME/peopleforce/config.toml" + `). Non-interactive by design:
 the key is passed via the global --api-key flag, or read from stdin with
 --api-key - so it never appears in argv (where ps and CI logs can see it).`,
-		Example: strings.ReplaceAll(`  {{LOGIN}} --api-key "$KEY"
-  pass show peopleforce | {{LOGIN}} --api-key -
-  {{LOGIN}} --api-key "$KEY" --profile staging`, "{{LOGIN}}", api.creds.Login),
+		Example: strings.NewReplacer("{{LOGIN}}", api.creds.Login, "{{ENTRY}}", api.passEntry).Replace(`  {{LOGIN}} --api-key "$KEY"
+  pass show {{ENTRY}} | {{LOGIN}} --api-key -
+  {{LOGIN}} --api-key "$KEY" --profile staging`),
 		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			key, err := app.apiKeyFlag()
@@ -160,9 +160,17 @@ The JSON envelope is emitted in every case; an unreadable config reports
 					return app.wrapTransport(err)
 				}
 				result["probe_status"] = resp.Status
-				result["authenticated"] = resp.Status >= 200 && resp.Status < 300
+				ok := resp.Status >= 200 && resp.Status <= 299
+				// A proxy or a login page answers 200 to any key.
+				notAPI := ok && !json.Valid(resp.Body)
+				result["authenticated"] = ok && !notAPI
 				switch {
-				case app.api == &apiV4 && resp.Status >= 200 && resp.Status <= 299:
+				case notAPI:
+					// No excerpt of the body: it may repeat the key.
+					probeErr = &ExitError{Code: ExitServer, Type: "server", Status: resp.Status,
+						Message: fmt.Sprintf("the answer (HTTP %d) is not JSON, so the key was not checked; a proxy or a wrong API URL (%s) can cause this",
+							resp.Status, app.baseURL(r.APIURL))}
+				case app.api == &apiV4 && ok:
 					app.probePeople(client, result)
 				case app.api == &apiV4:
 					probeErr = app.classifyResponse(resp)
@@ -178,7 +186,7 @@ The JSON envelope is emitted in every case; an unreadable config reports
 						Message: fmt.Sprintf("API key recognized but access denied (HTTP 403), source: %s — "+
 							"check that API access is enabled for this key and that your IP is in the PeopleForce allowlist",
 							r.APIKeySource)}
-				case resp.Status < 200 || resp.Status > 299:
+				case !ok:
 					// Probe failed for a non-auth reason (5xx, network path
 					// issue) — exit non-zero so agents don't read "ok".
 					probeErr = app.classifyResponse(resp)

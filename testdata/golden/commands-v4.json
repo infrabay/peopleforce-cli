@@ -1001,7 +1001,10 @@
         }
       ],
       "body_kind": "json",
-      "envelope": "single"
+      "envelope": "single",
+      "guarded_fields": [
+        "country_code"
+      ]
     },
     {
       "method": "DELETE",

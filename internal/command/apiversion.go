@@ -31,6 +31,7 @@ type apiVersion struct {
 
 	// Help and error texts.
 	keyName, aKey                            string
+	passEntry                                string // name in the `pass show` example
 	statusNote, callNote                     string
 	opsExample, describeExample, callExample string
 }
@@ -42,8 +43,9 @@ var apiV3 = apiVersion{
 	baseURL: httpx.DefaultBaseURL,
 	probe:   "/calendars",
 
-	keyName: "API key",
-	aKey:    "an API key",
+	keyName:   "API key",
+	aKey:      "an API key",
+	passEntry: "peopleforce",
 	callNote: `Bodies are JSON only — the few multipart endpoints (candidate/document
 uploads) have curated commands instead, see ` + "`peopleforce api ops`" + `.`,
 	opsExample: `  peopleforce api ops
@@ -78,8 +80,9 @@ var apiV4 = apiVersion{
 	emptyNote: "note: the result is empty; for people and their records this can mean missing permission, not missing data: a service account sees only what its roles cover",
 	callAll:   true,
 
-	keyName: "service account key",
-	aKey:    "a service account key (API v4)",
+	keyName:   "service account key",
+	aKey:      "a service account key (API v4)",
+	passEntry: "peopleforce-v4",
 	statusNote: `
 
 A service account without a role authenticates too, but sees no people.

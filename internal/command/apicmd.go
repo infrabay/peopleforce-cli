@@ -105,7 +105,7 @@ func newAPIDescribeCommand(app *App, api *apiVersion) *cobra.Command {
 func newAPICallCommand(app *App, api *apiVersion) *cobra.Command {
 	var inputArg string
 	var setArgs []string
-	paging := callPaging{page: 1}
+	var paging callPaging
 	cmd := &cobra.Command{
 		Use:   "call <METHOD> <PATH>",
 		Short: "Call any endpoint directly (authenticated, response normalized)",
@@ -186,6 +186,7 @@ refused, because its answer repeats the API key.`,
 			// an --api-url that stops short of /api/public/v3.
 			what := method + " " + path
 			op, known := app.api.ops.Match(method, path)
+			paging.set = cmd.Flags().Changed("page") || cmd.Flags().Changed("max-pages")
 			err := paging.check(method, path, op)
 			if err != nil {
 				return err
@@ -241,14 +242,15 @@ refused, because its answer repeats the API key.`,
 // curated command. They follow the --all contract of the curated lists.
 type callPaging struct {
 	all            bool
+	set            bool // --page or --max-pages was given
 	page, maxPages int
 }
 
 // check validates the flags; op is the operation the path matched, or nil.
 func (p callPaging) check(method, path string, op *registry.Op) error {
 	if !p.all {
-		if p.page != 1 {
-			return usageErr("--page needs --all; for a single page put page=%d in the path's query string", p.page)
+		if p.set {
+			return usageErr("--page and --max-pages need --all; for a single page put page=N in the path's query string")
 		}
 		return nil
 	}
