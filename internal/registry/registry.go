@@ -96,6 +96,9 @@ type Op struct {
 	// Paginated means Query carries a "page" param.
 	Paginated   bool `json:"paginated,omitempty"`
 	Destructive bool `json:"destructive,omitempty"` // requires --yes (DELETE, terminate, ...)
+	// GuardedFields require --yes when the request sets one of them, although
+	// the operation itself does not (termination_* in an employee update).
+	GuardedFields []string `json:"guarded_fields,omitempty"`
 
 	Examples []string `json:"examples,omitempty"` // curated example invocations for --help
 }

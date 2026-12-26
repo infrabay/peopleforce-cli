@@ -53,6 +53,10 @@ the key is passed via the global --api-key flag, or read from stdin with
 			if key == "" {
 				return usageErr("--api-key is required (use --api-key - to read it from stdin)")
 			}
+			// Saved, it would make every later command fail.
+			if err := config.CheckURL(app.flagAPIURL); err != nil {
+				return usageErr("%v", err)
+			}
 			if app.dryRun {
 				// Preview only: nothing is loaded or written, and the key
 				// itself is never echoed — just whether one was supplied.

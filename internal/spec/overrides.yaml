@@ -73,13 +73,14 @@ operations:
       shirt_size: { skip: true }
       # Not flags, so that nobody terminates or locks out a person by way of a
       # plain update: `employees terminate` demands --yes. Skipping only hides
-      # the flags; --set and --input still send these fields.
-      access: { skip: true }
-      termination_comment: { skip: true }
-      termination_effective_date: { skip: true }
-      termination_eligible_for_rehire: { skip: true }
-      termination_reason_id: { skip: true }
-      termination_type_id: { skip: true }
+      # the flags; --set, --input, bulk-update and `api call` can still send
+      # these fields, and guarded makes them demand --yes as well.
+      access: { skip: true, guarded: true }
+      termination_comment: { skip: true, guarded: true }
+      termination_effective_date: { skip: true, guarded: true }
+      termination_eligible_for_rehire: { skip: true, guarded: true }
+      termination_reason_id: { skip: true, guarded: true }
+      termination_type_id: { skip: true, guarded: true }
     examples:
       - peopleforce employees update 123 --set middle_name=Maria
   # Bulk writes overwrite people data company-wide in one request, and the

@@ -58,6 +58,9 @@ type fieldOverride struct {
 	// does nothing is worse than no flag at all), or one that must not be a
 	// plain flag. --set and --input can still send the field.
 	Skip bool `yaml:"skip"`
+	// Guarded makes a request that sets this body field require --yes, on an
+	// operation that otherwise does not. Works with and without skip.
+	Guarded bool `yaml:"guarded"`
 	// Required replaces the spec's required marker. A field wrongly marked
 	// required blocks a valid call before it is sent, while a missing marker
 	// only costs an HTTP 4xx that names the field.
@@ -302,6 +305,9 @@ func compileOp(method, path string, item *v3.PathItem, specOp *v3.Operation, ov 
 			if fo.FileToDataURI {
 				return op, fmt.Errorf("query override %q sets file_to_data_uri, which is only honoured for body fields", name)
 			}
+			if fo.Guarded {
+				return op, fmt.Errorf("query override %q sets guarded, which is only honoured for body fields", name)
+			}
 			if fo.Flag != "" {
 				q.Flag = fo.Flag
 			}
@@ -322,8 +328,8 @@ func compileOp(method, path string, item *v3.PathItem, specOp *v3.Operation, ov 
 	}
 	for _, name := range addedFields(ov.Query) {
 		fo := ov.Query[name]
-		if fo.Type == "" || fo.Skip || fo.FileToDataURI {
-			return op, fmt.Errorf("query override %q with add needs a type, and neither skip nor file_to_data_uri", name)
+		if fo.Type == "" || fo.Skip || fo.FileToDataURI || fo.Guarded {
+			return op, fmt.Errorf("query override %q with add needs a type, and none of skip, file_to_data_uri and guarded", name)
 		}
 		if name == "page" {
 			op.Paginated = true
@@ -343,6 +349,9 @@ func compileOp(method, path string, item *v3.PathItem, specOp *v3.Operation, ov 
 		return op, err
 	}
 	if err := checkFieldOverrides(&op, ov, skipped); err != nil {
+		return op, err
+	}
+	if op.GuardedFields, err = guardedFields(&op, ov); err != nil {
 		return op, err
 	}
 	if err := checkFlagCollisions(&op, ov.Body); err != nil {
@@ -569,6 +578,29 @@ func checkOverrideValues(ov opOverride) error {
 		}
 	}
 	return nil
+}
+
+// guardedFields returns the names of the body overrides that set guarded,
+// sorted to keep the generated files deterministic.
+func guardedFields(op *registry.Op, ov opOverride) ([]string, error) {
+	var names []string
+	for name, fo := range ov.Body {
+		if fo.Guarded {
+			names = append(names, name)
+		}
+	}
+	if len(names) == 0 {
+		return nil, nil
+	}
+	// The check at run time reads the decoded JSON body.
+	if op.BodyKind != registry.BodyJSON {
+		return nil, errors.New("guarded is only honoured for JSON bodies")
+	}
+	if op.Destructive {
+		return nil, errors.New("guarded has no effect on a destructive operation, which always needs --yes")
+	}
+	sort.Strings(names)
+	return names, nil
 }
 
 func overriddenFlag(name string, fo fieldOverride) string {
@@ -886,6 +918,9 @@ var Ops = []Op{
 		}
 		if op.Destructive {
 			b.WriteString("\t\tDestructive: true,\n")
+		}
+		if len(op.GuardedFields) > 0 {
+			fmt.Fprintf(&b, "\t\tGuardedFields: %s,\n", strSlice(op.GuardedFields))
 		}
 		if len(op.Examples) > 0 {
 			fmt.Fprintf(&b, "\t\tExamples: %s,\n", strSlice(op.Examples))

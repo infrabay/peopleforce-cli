@@ -2787,6 +2787,14 @@
       ],
       "body_kind": "json",
       "envelope": "single",
+      "guarded_fields": [
+        "access",
+        "termination_comment",
+        "termination_effective_date",
+        "termination_eligible_for_rehire",
+        "termination_reason_id",
+        "termination_type_id"
+      ],
       "examples": [
         "peopleforce employees update 123 --set middle_name=Maria"
       ]
