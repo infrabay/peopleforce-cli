@@ -19,7 +19,8 @@ This environment has `peopleforce` — a CLI for the PeopleForce HR API
 - Mutations: `--set key=value`, `--set key:=json`, `--input @file.json`;
   preview with `--dry-run`. Destructive ops need `--yes`, and so do employee
   updates that set `access` or a termination field, and `api call` writes that
-  `api ops` does not list: ask the user before adding it.
+  `api ops` does not list or that have `%2F` or `%5C` in the path: ask the user
+  before adding it.
 
 Example:
 

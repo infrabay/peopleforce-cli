@@ -56,11 +56,13 @@ func classifyResponse(resp *httpx.Response) *ExitError {
 			e.Message = fmt.Sprintf("rate limited (HTTP 429); the server asked to wait (Retry-After: %s) before trying again", ra)
 		}
 	}
-	// A read follows redirects, so this is a write (see httpx.checkRedirect).
-	// The query of the target stays out: it can carry a token.
-	if to, err := url.Parse(resp.Header.Get("Location")); err == nil && resp.Status/100 == 3 && to.Path != "" {
+	// A redirect that was not followed, see httpx.checkRedirect. The query of
+	// the target stays out: it can carry a token.
+	if to, err := url.Parse(resp.Header.Get("Location")); err == nil && resp.Status/100 == 3 {
 		to.RawQuery, to.Fragment, to.User = "", "", nil
-		e.Message = fmt.Sprintf("the API redirected the request to %s (HTTP %d); a write is not sent again to another address, so check the API URL", to, resp.Status)
+		if target := to.String(); target != "" {
+			e.Message = fmt.Sprintf("the API redirected the request to %s (HTTP %d) and the redirect was not followed; check the API URL", target, resp.Status)
+		}
 	}
 	return e
 }

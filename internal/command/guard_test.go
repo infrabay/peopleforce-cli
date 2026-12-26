@@ -73,6 +73,11 @@ func TestTerminationAndAccessFieldsNeedYes(t *testing.T) {
 		wantGuarded(t, srv.URL, rec, "encoded slash", "api", "call", "PUT", path, "--set", field+"=2026-01-01")
 	}
 
+	// The same in the ID of a curated command.
+	for _, id := range []string{"1/other", `1\other`} {
+		wantGuarded(t, srv.URL, rec, "encoded slash", "employees", "update", id, "--middle-name", "M")
+	}
+
 	// Rails routes PATCH to the same action, but the spec does not list it.
 	wantGuarded(t, srv.URL, rec, "not a known API operation", "api", "call", "PATCH", "/employees/1", "--set", field+"=2026-01-01")
 }
@@ -247,5 +252,12 @@ func TestGuardedFieldWithBracketsIsFoundInAQuery(t *testing.T) {
 	op := &registry.Op{GuardedFields: []string{"ids[]"}}
 	if got := guardedFieldsIn(op, "/things?ids%5B%5D=1", nil); len(got) != 1 {
 		t.Errorf("guarded fields = %q, want ids[]", got)
+	}
+}
+
+func TestTraceIsRefused(t *testing.T) {
+	srv, rec := recordingServer(t)
+	if _, stderr, code := runCLI(t, srv.URL, "api", "call", "trace", "/employees", "--yes"); code != ExitUsage || rec.method != "" || !strings.Contains(stderr, "TRACE is not supported") {
+		t.Errorf("exit = %d, sent %+v, stderr: %s", code, *rec, stderr)
 	}
 }

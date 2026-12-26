@@ -8,7 +8,10 @@ import (
 	"github.com/infrabay/peopleforce-cli/internal/registry"
 )
 
-const isDestructive = "is destructive"
+const (
+	isDestructive = "is destructive"
+	slashInPath   = "has an encoded slash (%2F or %5C) in its path and may be destructive"
+)
 
 // hasEncodedSlash reports whether the path of a request target has a slash or
 // a backslash inside a segment, as %2F or %5C. The registry lookup decodes it

@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"net/http"
 	"net/url"
 	"strings"
 
@@ -130,6 +131,9 @@ dot segments, so the request would not go where it says.`,
 		Args: cobra.ExactArgs(2),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			method := strings.ToUpper(args[0])
+			if method == http.MethodTrace {
+				return usageErr("TRACE is not supported: the server answers with the request it got, API key included")
+			}
 			path := args[1]
 			if !strings.HasPrefix(path, "/") {
 				path = "/" + path
@@ -190,7 +194,7 @@ dot segments, so the request would not go where it says.`,
 			case method == "DELETE" || (known && op.Destructive):
 				err = app.confirmDestructive(what, isDestructive)
 			case !isReadMethod(method) && hasEncodedSlash(path):
-				err = app.confirmDestructive(what, "has an encoded slash (%2F or %5C) in its path and may be destructive")
+				err = app.confirmDestructive(what, slashInPath)
 			case !isReadMethod(method) && !known:
 				err = app.confirmDestructive(what, "is not a known API operation and may be destructive")
 			default:

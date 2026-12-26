@@ -197,11 +197,15 @@ func runOp(app *App, op *registry.Op, cmd *cobra.Command, args []string) error {
 	}
 
 	what := fmt.Sprintf("%s %s", op.Method, path)
-	if op.Destructive {
-		if err := app.confirmDestructive(what, isDestructive); err != nil {
-			return err
-		}
-	} else if err := app.confirmGuardedFields(what, guardedFieldsIn(op, "", jsonBody)); err != nil {
+	switch {
+	case op.Destructive:
+		err = app.confirmDestructive(what, isDestructive)
+	case !isReadMethod(op.Method) && hasEncodedSlash(path):
+		err = app.confirmDestructive(what, slashInPath)
+	default:
+		err = app.confirmGuardedFields(what, guardedFieldsIn(op, "", jsonBody))
+	}
+	if err != nil {
 		return err
 	}
 	if app.dryRun {
