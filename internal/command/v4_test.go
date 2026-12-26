@@ -275,12 +275,16 @@ func TestV4AuthStatusReportsVisiblePeople(t *testing.T) {
 func TestAuthStatusNeedsAJSONAnswer(t *testing.T) {
 	for _, body := range []string{"<html>", "you sent X-API-KEY: topsecret", "", " \n"} {
 		srv, log := keyServer(t, func(w http.ResponseWriter, r *http.Request) { fmt.Fprint(w, body) })
-		env := map[string]string{"API_KEY": "topsecret", "API_URL": srv.URL, "V4_API_KEY": "topsecret", "V4_API_URL": srv.URL}
+		proxy := strings.Replace(srv.URL, "http://", "http://user:proxypass@", 1)
+		env := map[string]string{"API_KEY": "topsecret", "API_URL": proxy, "V4_API_KEY": "topsecret", "V4_API_URL": proxy}
 		for _, args := range [][]string{{"auth", "status"}, {"v4", "auth", "status"}} {
 			*log = nil
 			stdout, stderr, code := runEnv(t, env, "", args...)
 			if code != ExitServer || !strings.Contains(stdout, `"authenticated": false`) || !strings.Contains(stderr, "not JSON") || len(*log) != 1 {
 				t.Errorf("%v, body %q: exit = %d, want 7 after one request; sent %q\n%s%s", args, body, code, *log, stdout, stderr)
+			}
+			if strings.Contains(stderr, "proxypass") {
+				t.Errorf("%v, body %q: the error shows the password of the URL: %s", args, body, stderr)
 			}
 			if strings.Contains(stdout+stderr, "topsecret") {
 				t.Errorf("%v, body %q: the key was printed\n%s%s", args, body, stdout, stderr)

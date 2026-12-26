@@ -35,7 +35,7 @@ func newOpCommand(app *App, op *registry.Op, verb string) *cobra.Command {
 		long += "\nDestructive: requires --yes in non-interactive mode."
 	}
 	if len(op.GuardedFields) > 0 {
-		long += "\nRequires --yes in non-interactive mode when --set or --input sets one of:\n  " +
+		long += "\nRequires --yes in non-interactive mode when the request sets one of:\n  " +
 			strings.Join(op.GuardedFields, "\n  ")
 	}
 

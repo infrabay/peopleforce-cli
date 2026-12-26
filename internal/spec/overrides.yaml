@@ -8,7 +8,7 @@
 #   command:      space-separated CLI command path; omit to leave the op
 #                 reachable only via `peopleforce api call`
 #   destructive:  override the default guard (default: true for DELETE);
-#                 mandatory for terminations and bulk writes
+#                 mandatory for terminations, activations and bulk writes
 #   description:  replaces the operation description
 #   content_type: request encoding, when the spec declares several or no
 #                 longer documents the one the CLI sends

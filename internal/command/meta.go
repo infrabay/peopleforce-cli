@@ -109,7 +109,8 @@ probes the API with a cheap request. Exit code 0 when authenticated,
 3 when the key is missing or rejected, 2 when the config file itself cannot
 be read, 8 when the API cannot be reached, and otherwise the probe's own
 code (4 usually means a wrong --api-url / ` + api.creds.EnvURL + `, 6 rate limit,
-7 server error) — agents use this to self-diagnose.
+7 server error or an answer that is not JSON) — agents use this to
+self-diagnose.
 The JSON envelope is emitted in every case; an unreadable config reports
 "config_error" and an unreachable API "probe_error", both with
 "authenticated": false.` + api.statusNote,
@@ -166,16 +167,16 @@ The JSON envelope is emitted in every case; an unreadable config reports
 				result["authenticated"] = ok && !notAPI
 				switch {
 				case notAPI:
-					// No excerpt of the body: it may repeat the key.
+					// No excerpt of the body, which may repeat the key, and no
+					// URL, which may hold a proxy password.
 					probeErr = &ExitError{Code: ExitServer, Type: "server", Status: resp.Status,
-						Message: fmt.Sprintf("the answer (HTTP %d) is not JSON, so the key was not checked; a proxy or a wrong API URL (%s) can cause this",
-							resp.Status, app.baseURL(r.APIURL))}
+						Message: fmt.Sprintf("the answer (HTTP %d) is not JSON, so the key was not checked; a proxy or a wrong api_url can cause this", resp.Status)}
 				case app.api == &apiV4 && ok:
 					app.probePeople(client, result)
 				case app.api == &apiV4:
 					probeErr = app.classifyResponse(resp)
 					if resp.Status == 404 { // roles cannot hide the probe's list
-						probeErr.Message = "not found (HTTP 404): check the v4 API URL, " + app.baseURL(r.APIURL)
+						probeErr.Message = "not found (HTTP 404): check the v4 API URL, api_url in the output"
 					}
 					probeErr.Message += fmt.Sprintf(" (key source: %s)", r.APIKeySource)
 				case resp.Status == 401:
