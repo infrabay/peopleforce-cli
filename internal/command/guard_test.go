@@ -11,6 +11,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/infrabay/peopleforce-cli/internal/httpx"
 	"github.com/infrabay/peopleforce-cli/internal/registry"
 )
 
@@ -245,6 +246,23 @@ func TestRedirectedWriteReportsItsStatus(t *testing.T) {
 	}
 	if got, want := strings.Join(sent, ","), "POST /departments,PUT /employees/1,PUT /employees/2,PUT /employees/3"; got != want {
 		t.Errorf("sent %s, want %s", got, want)
+	}
+}
+
+func TestRedirectMessageNamesTheTargetWithoutSecrets(t *testing.T) {
+	for _, tt := range []struct {
+		status         int
+		location, want string
+	}{
+		{308, "https://other.example?token=secret", "redirected the request to https://other.example (HTTP 308)"},
+		{307, "https://me:secret@other.example/a#secret", "redirected the request to https://other.example/a (HTTP 307)"},
+		{307, "https:me:secret@other.example", "unexpected API response (HTTP 307)"},
+		{304, "https://other.example/a", "unexpected API response (HTTP 304)"},
+	} {
+		e := classifyResponse(&httpx.Response{Status: tt.status, Header: http.Header{"Location": {tt.location}}})
+		if !strings.Contains(e.Message, tt.want) || strings.Contains(e.Message, "secret") {
+			t.Errorf("HTTP %d to %s: message = %q, want %q and no secret", tt.status, tt.location, e.Message, tt.want)
+		}
 	}
 }
 

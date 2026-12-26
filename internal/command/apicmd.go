@@ -123,7 +123,8 @@ path it does not list or whose path has an encoded slash, and writes that set
 one of the "guarded_fields" shown by ` + "`api describe`" + `, such as
 termination_effective_date in an employee update. A path with a "." or ".."
 segment, also percent-encoded, is rejected (exit 2): proxies and routers resolve
-dot segments, so the request would not go where it says.`,
+dot segments, so the request would not go where it says. TRACE is refused,
+because its answer repeats the API key.`,
 		Example: `  peopleforce api call GET '/employees?page=2'
   peopleforce api call GET /job_levels
   peopleforce api call POST /working_patterns --set name="4-day week"

@@ -110,8 +110,9 @@ peopleforce api call POST /working_patterns --set name="4-day week"
 ```
 
 `api call` applies the same `--yes` guard as the curated commands, also wants
-`--yes` for a write that `api ops` does not list or that has an encoded slash
-(`%2F`, `%5C`) in its path, and rejects a path with a `.` or `..` segment (exit 2).
+`--yes` for a write that `api ops` does not list, and rejects TRACE and a path
+with a `.` or `..` segment (exit 2). Any write with an encoded slash (`%2F`,
+`%5C`) in its path needs `--yes`, also when it comes from an ID such as `1/2`.
 
 ## Common recipes
 

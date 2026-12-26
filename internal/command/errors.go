@@ -56,9 +56,11 @@ func classifyResponse(resp *httpx.Response) *ExitError {
 			e.Message = fmt.Sprintf("rate limited (HTTP 429); the server asked to wait (Retry-After: %s) before trying again", ra)
 		}
 	}
-	// A redirect that was not followed, see httpx.checkRedirect. The query of
-	// the target stays out: it can carry a token.
-	if to, err := url.Parse(resp.Header.Get("Location")); err == nil && resp.Status/100 == 3 {
+	// A redirect that was not followed, see httpx.checkRedirect. The query and
+	// the user info of the target stay out: they can carry a token. In an opaque
+	// URL (http:user:password@host) they cannot be told apart from the rest.
+	redirect := resp.Status/100 == 3 && resp.Status != http.StatusNotModified
+	if to, err := url.Parse(resp.Header.Get("Location")); err == nil && redirect && to.Opaque == "" {
 		to.RawQuery, to.Fragment, to.User = "", "", nil
 		if target := to.String(); target != "" {
 			e.Message = fmt.Sprintf("the API redirected the request to %s (HTTP %d) and the redirect was not followed; check the API URL", target, resp.Status)
