@@ -161,10 +161,13 @@ func Save(f File) error {
 // the --yes guard looked at and send the request to the terminate endpoint.
 func CheckURL(url string) error {
 	if strings.ContainsAny(url, "?#") {
-		return errors.New("the API URL must not contain ? or #")
+		return ErrURL
 	}
 	return nil
 }
+
+// ErrURL is the error of CheckURL.
+var ErrURL = errors.New("the API URL must not contain ? or #")
 
 // Resolve computes effective settings. flagKey/flagURL/flagProfile are the
 // command-line values ("" when unset).

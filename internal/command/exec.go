@@ -6,7 +6,6 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"net/http"
 	"os"
 	"strconv"
 	"strings"
@@ -199,7 +198,7 @@ func runOp(app *App, op *registry.Op, cmd *cobra.Command, args []string) error {
 
 	what := fmt.Sprintf("%s %s", op.Method, path)
 	if op.Destructive {
-		if err := app.confirmDestructive(what); err != nil {
+		if err := app.confirmDestructive(what, isDestructive); err != nil {
 			return err
 		}
 	} else if err := app.confirmGuardedFields(what, guardedFieldsIn(op, "", jsonBody)); err != nil {
@@ -468,7 +467,7 @@ func unusableBodyErr(method string, resp *httpx.Response) *ExitError {
 // to retry. Every place that decides between "re-run it" and "a write may have
 // happened" asks this one function, so they cannot drift apart.
 func isReadMethod(method string) bool {
-	return method == http.MethodGet || method == http.MethodHead
+	return httpx.IsSafeMethod(method)
 }
 
 func renderNormalized(app *App, method string, n envelope.Normalized) error {

@@ -8,6 +8,18 @@ import (
 	"github.com/infrabay/peopleforce-cli/internal/registry"
 )
 
+const isDestructive = "is destructive"
+
+// hasEncodedSlash reports whether the path of a request target has a slash or
+// a backslash inside a segment, as %2F or %5C. The registry lookup decodes it
+// into a separator, but the API's router may not: PUT
+// /employees/1%2Fupdate_avatar looks like another operation here and is an
+// update of employee 1 there.
+func hasEncodedSlash(target string) bool {
+	p, _, _ := strings.Cut(strings.ToLower(target), "?")
+	return strings.Contains(p, "%2f") || strings.Contains(p, "%5c")
+}
+
 // guardedFieldsIn returns the guarded fields of op that a request would set,
 // in the order the registry lists them. body is the decoded JSON body, or nil;
 // target is the request path, which for `api call` may carry a query string.
@@ -28,6 +40,7 @@ func guardedFieldsIn(op *registry.Op, target string, body any) []string {
 			if k, err := url.QueryUnescape(key); err == nil {
 				key = k
 			}
+			present[key] = true
 			// employee[access] nests, like {"employee": {"access": ...}}.
 			for _, part := range strings.FieldsFunc(key, func(r rune) bool { return r == '[' || r == ']' }) {
 				present[part] = true
@@ -64,7 +77,7 @@ func (a *App) confirmGuardedFields(what string, fields []string) error {
 	if len(fields) == 0 {
 		return nil
 	}
-	return a.confirmDestructive(what + " (sets " + strings.Join(fields, ", ") + ")")
+	return a.confirmDestructive(what, "sets "+strings.Join(fields, ", "))
 }
 
 // mergeFields adds the fields of more that all lacks, keeping the order.

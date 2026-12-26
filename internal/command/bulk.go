@@ -62,9 +62,10 @@ and anything after the last line was not attempted: re-run with the
 remainder, not the whole file. Exit 5 means the run finished and at least
 one record failed (see the per-record report).
 
-A record that sets access or a termination_* field can lock out or terminate
-that person, so a batch with such a record requires --yes in non-interactive
-mode; without it nothing is sent (exit 2).
+A record that sets access or a termination field can lock out or terminate that
+person, so a batch with such a record requires --yes in non-interactive mode;
+without it nothing is sent (exit 2). The fields are the guarded_fields of
+"peopleforce api describe PUT /employees/{id}".
 
 --dry-run previews the whole batch without sending anything.`,
 		Example: `  peopleforce employees bulk-update --input @updates.jsonl

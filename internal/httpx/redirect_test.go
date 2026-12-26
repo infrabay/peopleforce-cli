@@ -5,7 +5,6 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
-	"strings"
 	"testing"
 )
 
@@ -77,7 +76,7 @@ func TestRedirectToOtherHostDoesNotResendBody(t *testing.T) {
 		}))
 
 		c := &Client{BaseURL: origin.URL, APIKey: "k"}
-		_, err := c.Do(context.Background(), Request{
+		resp, err := c.Do(context.Background(), Request{
 			Method: "POST", Path: "/employees",
 			Body: []byte(`{"email":"jane@example.com"}`), ContentType: "application/json",
 		})
@@ -87,8 +86,8 @@ func TestRedirectToOtherHostDoesNotResendBody(t *testing.T) {
 		if gotBody != "" {
 			t.Errorf("HTTP %d: the request body reached the other origin: %q", code, gotBody)
 		}
-		if err == nil || !strings.Contains(err.Error(), "refusing to follow a redirect") {
-			t.Errorf("HTTP %d: err = %v, want a refusal to follow the redirect", code, err)
+		if err != nil || resp.Status != code {
+			t.Errorf("HTTP %d: resp = %+v, err = %v, want the redirect itself", code, resp, err)
 		}
 	}
 }
@@ -106,14 +105,14 @@ func TestRedirectOnSameHostDoesNotRepeatTheWrite(t *testing.T) {
 				}
 			}))
 			c := &Client{BaseURL: srv.URL, APIKey: "k", MaxRetries: 2}
-			_, err := c.Do(context.Background(), Request{Method: method, Path: "/teams/1"})
+			resp, err := c.Do(context.Background(), Request{Method: method, Path: "/teams/1"})
 			srv.Close()
 
 			if len(reached) != 1 {
 				t.Errorf("%s, HTTP %d: requests = %q, want only the first", method, code, reached)
 			}
-			if err == nil || !strings.Contains(err.Error(), "/employees/1/terminate") {
-				t.Errorf("%s, HTTP %d: err = %v, want a refusal naming the target", method, code, err)
+			if err != nil || resp.Status != code {
+				t.Errorf("%s, HTTP %d: resp = %+v, err = %v, want the redirect itself", method, code, resp, err)
 			}
 		}
 	}

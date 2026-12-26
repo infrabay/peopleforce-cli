@@ -188,9 +188,10 @@ take `YYYY-MM-DD`.
   and never prints the key.
 - Guarded operations (deletes, `employees terminate`, `webhooks create` and
   the `/employees/.../bulk` PATCHes) require `--yes` in non-interactive mode — there are no interactive prompts without a TTY.
-- An employee update that sets `access` or a `termination_*` field (`--set`,
+- An employee update that sets `access` or a termination field (`--set`,
   `--input`, `bulk-update`, `api call`) can lock out or terminate the person,
-  so it needs `--yes` too. Do not add `--yes` just because a command exited 2:
+  so it needs `--yes` too; `api describe PUT /employees/{id}` lists these
+  `guarded_fields`. `--dry-run` works without it. Do not add `--yes` just because a command exited 2:
   tell the user what it would do and ask first. To terminate someone, use
   `employees terminate`.
 

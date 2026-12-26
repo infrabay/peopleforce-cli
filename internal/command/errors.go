@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"net/url"
 
 	"github.com/infrabay/peopleforce-cli/internal/httpx"
 	"github.com/infrabay/peopleforce-cli/internal/output"
@@ -34,9 +35,11 @@ type ExitError struct {
 	Status  int             `json:"status,omitempty"` // HTTP status when applicable
 	Message string          `json:"message"`
 	Detail  json.RawMessage `json:"detail,omitempty"` // raw API response body when it was JSON
+	cause   error           // for errors.Is, when a caller has to tell the causes apart
 }
 
 func (e *ExitError) Error() string { return e.Message }
+func (e *ExitError) Unwrap() error { return e.cause }
 
 // classifyResponse maps a non-2xx API response to an ExitError, adding what
 // only the headers carry. A 429 whose Retry-After exceeds the wait the client
@@ -52,6 +55,12 @@ func classifyResponse(resp *httpx.Response) *ExitError {
 			}
 			e.Message = fmt.Sprintf("rate limited (HTTP 429); the server asked to wait (Retry-After: %s) before trying again", ra)
 		}
+	}
+	// A read follows redirects, so this is a write (see httpx.checkRedirect).
+	// The query of the target stays out: it can carry a token.
+	if to, err := url.Parse(resp.Header.Get("Location")); err == nil && resp.Status/100 == 3 && to.Path != "" {
+		to.RawQuery, to.Fragment, to.User = "", "", nil
+		e.Message = fmt.Sprintf("the API redirected the request to %s (HTTP %d); a write is not sent again to another address, so check the API URL", to, resp.Status)
 	}
 	return e
 }

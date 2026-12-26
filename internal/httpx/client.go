@@ -122,19 +122,29 @@ func (c *Client) httpClient() *http.Client {
 // It also never repeats a write. A 307/308 keeps the method and resends the
 // body: to another origin that leaks the HR record itself, and on the same
 // origin it runs the write on a path that the --yes guard has not checked. A
-// 301/302/303 is followed with a GET, which is no write.
+// 301/302/303 is followed with a GET, which is no write. The caller gets the
+// redirect itself as the response, with its status.
 func checkRedirect(req *http.Request, via []*http.Request) error {
 	if len(via) >= 10 {
 		return fmt.Errorf("stopped after 10 redirects")
 	}
-	if req.Method != http.MethodGet && req.Method != http.MethodHead {
-		return fmt.Errorf("refusing to follow a redirect to %s://%s%s for %s: it would send the write again, to an address that was not checked",
-			req.URL.Scheme, req.URL.Host, req.URL.EscapedPath(), req.Method)
+	if !IsSafeMethod(req.Method) {
+		return http.ErrUseLastResponse
 	}
 	if req.URL.Host != via[0].URL.Host || req.URL.Scheme != via[0].URL.Scheme {
 		req.Header.Del(authHeader)
 	}
 	return nil
+}
+
+// IsSafeMethod reports whether a request with this method leaves the server
+// unchanged (RFC 9110, section 9.2.1).
+func IsSafeMethod(method string) bool {
+	switch method {
+	case http.MethodGet, http.MethodHead, http.MethodOptions, http.MethodTrace:
+		return true
+	}
+	return false
 }
 
 func (c *Client) logf(format string, args ...any) {

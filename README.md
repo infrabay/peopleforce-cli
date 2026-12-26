@@ -106,9 +106,11 @@ it.
 - Never interactive without a TTY. Guarded operations (deletes,
   `employees terminate`, `webhooks create` and the `/employees/.../bulk`
   PATCHes) require `--yes`. So do an employee update that sets `access` or a
-  `termination_*` field, whether through `--set`, `--input`, `bulk-update` or
-  `api call`, and an `api call` write that `api ops` does not list. Without
-  `--yes` they exit 2 and send nothing. Every mutation supports `--dry-run`,
+  termination field, whether through `--set`, `--input`, `bulk-update` or
+  `api call` (`api describe PUT /employees/{id}` lists them as
+  `guarded_fields`), and an `api call` write that `api ops` does not list.
+  Without `--yes` they exit 2 and send nothing; on a terminal they ask first.
+  Every mutation supports `--dry-run`, which needs no `--yes`,
   including `auth login`, whose preview names the profile and config path but
   never shows the key.
 - Lists: `--page N` (page size is fixed server-side) or `--all`

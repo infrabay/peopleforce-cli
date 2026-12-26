@@ -1,6 +1,10 @@
 package command
 
 import (
+	"bytes"
+	"fmt"
+	"net/http"
+	"net/http/httptest"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -63,6 +67,12 @@ func TestTerminationAndAccessFieldsNeedYes(t *testing.T) {
 		wantGuarded(t, srv.URL, rec, field, args...)
 	}
 
+	// The registry reads %2F as a separator, and so as another operation, while
+	// the API's router may take the whole segment for the employee ID.
+	for _, path := range []string{"/employees/1%2Fupdate_avatar", "/employees/1%2fcompensations%2f5", "/employees/1%5Cx"} {
+		wantGuarded(t, srv.URL, rec, "not a known API operation", "api", "call", "PUT", path, "--set", field+"=2026-01-01")
+	}
+
 	// Rails routes PATCH to the same action, but the spec does not list it.
 	wantGuarded(t, srv.URL, rec, "not a known API operation", "api", "call", "PATCH", "/employees/1", "--set", field+"=2026-01-01")
 }
@@ -90,7 +100,7 @@ func TestBulkUpdateNeedsYesForTheWholeBatch(t *testing.T) {
 		{"id":3,"set":{"access":false,"termination_effective_date":"2026-01-01"}}]`
 	args := []string{"employees", "bulk-update", "--input", batch}
 	// The ordinary first record must not go out before the refusal.
-	wantGuarded(t, srv.URL, rec, "employees 2, 3 (sets termination_effective_date, access)", args...)
+	wantGuarded(t, srv.URL, rec, "employees 2, 3 sets termination_effective_date, access and requires", args...)
 
 	*rec = recorded{}
 	if _, stderr, code := runCLI(t, srv.URL, "employees", "bulk-update", "--input", `{"id":1,"set":{"middle_name":"M"}}`); code != 0 || rec.method != "PUT" {
@@ -129,6 +139,7 @@ func TestAPICallGuardsWritesItCannotPlace(t *testing.T) {
 	for _, args := range [][]string{
 		{"api", "call", "POST", "/departments", "--set", "name=x"},
 		{"api", "call", "GET", "/not/in/the/spec"},
+		{"api", "call", "OPTIONS", "/not/in/the/spec"},
 	} {
 		if _, stderr, code := runCLI(t, srv.URL, args...); code != 0 {
 			t.Errorf("%v: exit = %d, stderr: %s", args, code, stderr)
@@ -159,5 +170,82 @@ func TestAPIURLWithQueryOrFragmentIsRefused(t *testing.T) {
 	}
 	if rec.method != "" {
 		t.Errorf("a request was sent: %+v", *rec)
+	}
+}
+
+func TestProfileURLWithQueryIsRefused(t *testing.T) {
+	dir := t.TempDir()
+	run := func(args ...string) (string, string, int) {
+		t.Helper()
+		t.Setenv("PEOPLEFORCE_API_KEY", "")
+		t.Setenv("PEOPLEFORCE_API_URL", "")
+		t.Setenv("XDG_CONFIG_HOME", dir)
+		root, app := NewRoot()
+		var out, errBuf bytes.Buffer
+		app.Stdout, app.Stderr = &out, &errBuf
+		root.SetArgs(args)
+		return out.String(), errBuf.String(), CodeFor(root.Execute())
+	}
+	path := filepath.Join(dir, "peopleforce", "config.toml")
+
+	// Neither login nor its preview may bless a URL that no command accepts.
+	for _, extra := range [][]string{nil, {"--dry-run"}} {
+		args := append([]string{"auth", "login", "--api-key", "k", "--api-url", "https://example.com/v3?x="}, extra...)
+		if _, _, code := run(args...); code != ExitUsage {
+			t.Errorf("%v: exit = %d, want 2", args, code)
+		}
+	}
+	if _, err := os.Stat(path); err == nil {
+		t.Error("login saved the refused URL")
+	}
+
+	if err := os.MkdirAll(filepath.Dir(path), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(path, []byte("[profiles.default]\napi_key = 'k'\napi_url = 'https://example.com/v3?x='\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	// The preview must not show production instead of the refused URL.
+	for _, extra := range [][]string{nil, {"--dry-run"}} {
+		args := append([]string{"departments", "create", "--name", "x"}, extra...)
+		if stdout, _, code := run(args...); code != ExitUsage || stdout != "" {
+			t.Errorf("%v: exit = %d, stdout = %q, want exit 2 and no preview", args, code, stdout)
+		}
+	}
+}
+
+// A redirected write was answered, so it is no network failure, and a batch
+// goes on after it. The query of the target can carry a token.
+func TestRedirectedWriteReportsItsStatus(t *testing.T) {
+	var sent []string
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		sent = append(sent, r.Method+" "+r.URL.Path)
+		if r.URL.Path == "/employees/2" || r.URL.Path == "/departments" {
+			http.Redirect(w, r, "/employees/9/terminate?token=secret", http.StatusTemporaryRedirect)
+			return
+		}
+		fmt.Fprint(w, `{"data":{"id":1}}`)
+	}))
+	defer srv.Close()
+
+	_, stderr, code := runCLI(t, srv.URL, "departments", "create", "--name", "x")
+	if code != ExitValidation || !strings.Contains(stderr, `"status": 307`) || !strings.Contains(stderr, "/employees/9/terminate") || strings.Contains(stderr, "secret") {
+		t.Errorf("exit = %d, want 5 with the status and the target without its query; stderr: %s", code, stderr)
+	}
+
+	stdout, _, code := runCLI(t, srv.URL, "employees", "bulk-update", "--input",
+		`[{"id":1,"set":{"middle_name":"A"}},{"id":2,"set":{"middle_name":"B"}},{"id":3,"set":{"middle_name":"C"}}]`)
+	if code != ExitValidation || strings.Count(stdout, `"ok":true`) != 2 || !strings.Contains(stdout, `"status":307`) {
+		t.Errorf("bulk: exit = %d, want 5, two records applied and one 307; stdout: %s", code, stdout)
+	}
+	if got, want := strings.Join(sent, ","), "POST /departments,PUT /employees/1,PUT /employees/2,PUT /employees/3"; got != want {
+		t.Errorf("sent %s, want %s", got, want)
+	}
+}
+
+func TestGuardedFieldWithBracketsIsFoundInAQuery(t *testing.T) {
+	op := &registry.Op{GuardedFields: []string{"ids[]"}}
+	if got := guardedFieldsIn(op, "/things?ids%5B%5D=1", nil); len(got) != 1 {
+		t.Errorf("guarded fields = %q, want ids[]", got)
 	}
 }

@@ -118,11 +118,11 @@ uploads) have curated commands instead, see ` + "`peopleforce api ops`" + `.
 
 These require --yes in non-interactive mode: DELETE calls, the operations
 ` + "`api ops`" + ` marks destructive (such as a termination), writes whose method and
-path it does not list, and writes that set one of the "guarded_fields" shown by
-` + "`api describe`" + `, such as termination_effective_date in an employee update. A
-path with a "." or ".." segment, also percent-encoded, is rejected (exit 2):
-proxies and routers resolve dot segments, so the request would not go where it
-says.`,
+path it does not list or whose path has an encoded slash, and writes that set
+one of the "guarded_fields" shown by ` + "`api describe`" + `, such as
+termination_effective_date in an employee update. A path with a "." or ".."
+segment, also percent-encoded, is rejected (exit 2): proxies and routers resolve
+dot segments, so the request would not go where it says.`,
 		Example: `  peopleforce api call GET '/employees?page=2'
   peopleforce api call GET /job_levels
   peopleforce api call POST /working_patterns --set name="4-day week"
@@ -185,16 +185,16 @@ says.`,
 			// an --api-url that stops short of /api/public/v3.
 			what := method + " " + path
 			op, known := registry.Match(method, path)
-			destructive := method == "DELETE" || (known && op.Destructive)
-			if !known && !isReadMethod(method) {
-				destructive = true
-				what += " (not a known API operation)"
+			var err error
+			switch {
+			case method == "DELETE" || (known && op.Destructive):
+				err = app.confirmDestructive(what, isDestructive)
+			case !isReadMethod(method) && (!known || hasEncodedSlash(path)):
+				err = app.confirmDestructive(what, "is not a known API operation, so it may be destructive,")
+			default:
+				err = app.confirmGuardedFields(what, guardedFieldsIn(op, path, body))
 			}
-			if destructive {
-				if err := app.confirmDestructive(what); err != nil {
-					return err
-				}
-			} else if err := app.confirmGuardedFields(what, guardedFieldsIn(op, path, body)); err != nil {
+			if err != nil {
 				return err
 			}
 			if app.dryRun {

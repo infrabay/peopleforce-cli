@@ -18,7 +18,8 @@ This environment has `peopleforce` — a CLI for the PeopleForce HR API
 - Lists: `--page N` or `--all` (auto-paginate, `--max-pages` cap).
 - Mutations: `--set key=value`, `--set key:=json`, `--input @file.json`;
   preview with `--dry-run`. Destructive ops need `--yes`, and so do employee
-  updates that set `access` or `termination_*`: ask the user before adding it.
+  updates that set `access` or a termination field, and `api call` writes that
+  `api ops` does not list: ask the user before adding it.
 
 Example:
 
