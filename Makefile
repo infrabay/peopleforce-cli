@@ -49,7 +49,7 @@ install: ## Install into GOPATH/bin
 
 # PeopleForce publishes no spec download, so specfetch extracts the document
 # embedded in the API reference pages of https://developer.peopleforce.io. After
-# a removal confirmed upstream: make update-spec SPECFETCH_FLAGS=-v3-min-operations=279
+# a removal confirmed upstream: make update-spec SPECFETCH_FLAGS=-v3-min-operations=284
 update-spec: ## Fetch the latest OpenAPI specs (v3 and v4), regenerate, test
 	go run ./internal/specfetch $(SPECFETCH_FLAGS)
 	$(MAKE) generate

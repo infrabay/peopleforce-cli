@@ -449,6 +449,36 @@
        "null"
       ]
      },
+     "denylist": {
+      "properties": {
+       "reason": {
+        "properties": {
+         "id": {
+          "format": "int64",
+          "type": "integer"
+         },
+         "name": {
+          "type": "string"
+         }
+        },
+        "required": [
+         "id",
+         "name"
+        ],
+        "type": [
+         "object",
+         "null"
+        ]
+       }
+      },
+      "required": [
+       "reason"
+      ],
+      "type": [
+       "object",
+       "null"
+      ]
+     },
      "desired_salary": {
       "format": "int32",
       "type": "integer"
@@ -960,16 +990,22 @@
          ]
         },
         "value": {
-         "nullable": true,
-         "oneOf": [
+         "anyOf": [
           {
-           "type": "string"
+           "oneOf": [
+            {
+             "type": "string"
+            },
+            {
+             "items": {
+              "type": "string"
+             },
+             "type": "array"
+            }
+           ]
           },
           {
-           "items": {
-            "type": "string"
-           },
-           "type": "array"
+           "type": "null"
           }
          ]
         }
@@ -3389,12 +3425,23 @@
       "application/json": {
        "schema": {
         "properties": {
+         "accessories": {
+          "items": {
+           "format": "int32",
+           "type": "integer"
+          },
+          "type": "array"
+         },
          "asset_category_id": {
           "format": "int64",
           "type": "integer"
          },
          "code": {
           "type": "string"
+         },
+         "condition": {
+          "format": "int32",
+          "type": "integer"
          },
          "currency_code": {
           "type": "string"
@@ -3417,6 +3464,9 @@
          },
          "warranty_expires_on": {
           "format": "date",
+          "type": "string"
+         },
+         "warranty_provider": {
           "type": "string"
          }
         },
@@ -3672,12 +3722,26 @@
       "application/json": {
        "schema": {
         "properties": {
+         "accessories": {
+          "items": {
+           "format": "int32",
+           "type": "integer"
+          },
+          "type": [
+           "array",
+           "null"
+          ]
+         },
          "asset_category_id": {
           "format": "int64",
           "type": "integer"
          },
          "code": {
           "type": "string"
+         },
+         "condition": {
+          "format": "int32",
+          "type": "integer"
          },
          "currency_code": {
           "type": "string"
@@ -3701,11 +3765,14 @@
          "warranty_expires_on": {
           "format": "date",
           "type": "string"
+         },
+         "warranty_provider": {
+          "type": [
+           "string",
+           "null"
+          ]
          }
         },
-        "required": [
-         "name"
-        ],
         "type": "object"
        }
       }
@@ -9647,7 +9714,7 @@
       "required": false,
       "schema": {
        "items": {
-        "format": "int32",
+        "format": "int64",
         "type": "integer"
        },
        "type": "array"
@@ -10811,16 +10878,22 @@
                  ]
                 },
                 "value": {
-                 "nullable": true,
-                 "oneOf": [
+                 "anyOf": [
                   {
-                   "type": "string"
+                   "oneOf": [
+                    {
+                     "type": "string"
+                    },
+                    {
+                     "items": {
+                      "type": "string"
+                     },
+                     "type": "array"
+                    }
+                   ]
                   },
                   {
-                   "items": {
-                    "type": "string"
-                   },
-                   "type": "array"
+                   "type": "null"
                   }
                  ]
                 }
@@ -11448,16 +11521,22 @@
                  ]
                 },
                 "value": {
-                 "nullable": true,
-                 "oneOf": [
+                 "anyOf": [
                   {
-                   "type": "string"
+                   "oneOf": [
+                    {
+                     "type": "string"
+                    },
+                    {
+                     "items": {
+                      "type": "string"
+                     },
+                     "type": "array"
+                    }
+                   ]
                   },
                   {
-                   "items": {
-                    "type": "string"
-                   },
-                   "type": "array"
+                   "type": "null"
                   }
                  ]
                 }
@@ -13715,16 +13794,22 @@
                  ]
                 },
                 "value": {
-                 "nullable": true,
-                 "oneOf": [
+                 "anyOf": [
                   {
-                   "type": "string"
+                   "oneOf": [
+                    {
+                     "type": "string"
+                    },
+                    {
+                     "items": {
+                      "type": "string"
+                     },
+                     "type": "array"
+                    }
+                   ]
                   },
                   {
-                   "items": {
-                    "type": "string"
-                   },
-                   "type": "array"
+                   "type": "null"
                   }
                  ]
                 }
@@ -18481,6 +18566,194 @@
     "tags": [
      "Employees"
     ]
+   },
+   "post": {
+    "description": "Adds a value to a person's history-keeping custom field at its effective date, or replaces the value already on that date. The value takes the same form as when updating the person: text, a number, an ISO date, true or false, a select option's name or id, or a list for a multiple select. A blank value is refused. The person's current value is the latest entry dated today or earlier.",
+    "operationId": "create-employee-field-history",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "employee_id",
+      "required": true,
+      "schema": {
+       "format": "int64",
+       "type": "integer"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "properties": {
+         "effective_on": {
+          "format": "date",
+          "type": "string"
+         },
+         "internal_name": {
+          "type": "string"
+         },
+         "value": {
+          "type": "string"
+         }
+        },
+        "required": [
+         "internal_name",
+         "effective_on",
+         "value"
+        ],
+        "type": "object"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "properties": {
+          "data": {
+           "properties": {
+            "effective_on": {
+             "format": "date",
+             "type": "string"
+            },
+            "employee_field_internal_name": {
+             "type": "string"
+            },
+            "value": {
+             "type": "string"
+            }
+           },
+           "required": [
+            "employee_field_internal_name",
+            "effective_on",
+            "value"
+           ],
+           "type": "object"
+          }
+         },
+         "required": [
+          "data"
+         ],
+         "type": "object"
+        }
+       }
+      },
+      "description": "The field history entry."
+     },
+     "201": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "properties": {
+          "data": {
+           "properties": {
+            "effective_on": {
+             "format": "date",
+             "type": "string"
+            },
+            "employee_field_internal_name": {
+             "type": "string"
+            },
+            "value": {
+             "type": "string"
+            }
+           },
+           "required": [
+            "employee_field_internal_name",
+            "effective_on",
+            "value"
+           ],
+           "type": "object"
+          }
+         },
+         "required": [
+          "data"
+         ],
+         "type": "object"
+        }
+       }
+      },
+      "description": "The created field history entry."
+     },
+     "401": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "properties": {
+          "message": {
+           "type": "string"
+          },
+          "status": {
+           "format": "int32",
+           "type": "integer"
+          }
+         },
+         "required": [
+          "status",
+          "message"
+         ],
+         "type": "object"
+        }
+       }
+      },
+      "description": "The API key is missing or invalid."
+     },
+     "404": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "properties": {
+          "message": {
+           "type": "string"
+          },
+          "status": {
+           "format": "int32",
+           "type": "integer"
+          }
+         },
+         "required": [
+          "status",
+          "message"
+         ],
+         "type": "object"
+        }
+       }
+      },
+      "description": "No such record, or it is not visible to this API key."
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "properties": {
+          "errors": {
+           "items": {
+            "type": "string"
+           },
+           "type": "array"
+          },
+          "success": {
+           "type": "boolean"
+          }
+         },
+         "required": [
+          "success",
+          "errors"
+         ],
+         "type": "object"
+        }
+       }
+      },
+      "description": "The request is well-formed, but the business rules reject it."
+     }
+    },
+    "summary": "Create a field history entry",
+    "tags": [
+     "Employees"
+    ]
    }
   },
   "/employees/{employee_id}/job_profiles": {
@@ -19384,6 +19657,87 @@
      }
     ],
     "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "properties": {
+          "data": {
+           "properties": {
+            "balance": {
+             "format": "float",
+             "type": "number"
+            },
+            "created_at": {
+             "format": "date-time",
+             "type": "string"
+            },
+            "effective_on": {
+             "format": "date",
+             "type": "string"
+            },
+            "id": {
+             "format": "int64",
+             "type": "integer"
+            },
+            "leave_type": {
+             "properties": {
+              "id": {
+               "format": "int64",
+               "type": "integer"
+              },
+              "name": {
+               "type": "string"
+              }
+             },
+             "required": [
+              "id",
+              "name"
+             ],
+             "type": "object"
+            },
+            "leave_type_policy": {
+             "properties": {
+              "id": {
+               "format": "int64",
+               "type": "integer"
+              },
+              "name": {
+               "type": "string"
+              }
+             },
+             "required": [
+              "id",
+              "name"
+             ],
+             "type": "object"
+            },
+            "updated_at": {
+             "format": "date-time",
+             "type": "string"
+            }
+           },
+           "required": [
+            "id",
+            "effective_on",
+            "balance",
+            "leave_type",
+            "leave_type_policy",
+            "created_at",
+            "updated_at"
+           ],
+           "type": "object"
+          }
+         },
+         "required": [
+          "data"
+         ],
+         "type": "object"
+        }
+       }
+      },
+      "description": "The employee leave type."
+     },
      "401": {
       "content": {
        "application/json": {
@@ -33844,25 +34198,105 @@
           "data": {
            "items": {
             "properties": {
+             "address": {
+              "type": [
+               "string",
+               "null"
+              ]
+             },
+             "address_line2": {
+              "type": [
+               "string",
+               "null"
+              ]
+             },
+             "business_registration_number": {
+              "type": [
+               "string",
+               "null"
+              ]
+             },
+             "city": {
+              "type": [
+               "string",
+               "null"
+              ]
+             },
+             "country_code": {
+              "type": [
+               "string",
+               "null"
+              ]
+             },
              "created_at": {
               "format": "date-time",
               "type": "string"
+             },
+             "default": {
+              "type": "boolean"
+             },
+             "email": {
+              "type": [
+               "string",
+               "null"
+              ]
              },
              "id": {
               "format": "int64",
               "type": "integer"
              },
+             "legal_name": {
+              "type": [
+               "string",
+               "null"
+              ]
+             },
              "name": {
               "type": "string"
+             },
+             "postal_code": {
+              "type": [
+               "string",
+               "null"
+              ]
+             },
+             "region": {
+              "type": [
+               "string",
+               "null"
+              ]
+             },
+             "registration_city": {
+              "type": [
+               "string",
+               "null"
+              ]
+             },
+             "tax_id": {
+              "type": [
+               "string",
+               "null"
+              ]
              },
              "updated_at": {
               "format": "date-time",
               "type": "string"
+             },
+             "vat_number": {
+              "type": [
+               "string",
+               "null"
+              ]
+             },
+             "vat_registered": {
+              "type": "boolean"
              }
             },
             "required": [
              "id",
              "name",
+             "country_code",
+             "business_registration_number",
              "created_at",
              "updated_at"
             ],
@@ -33941,6 +34375,851 @@
      }
     },
     "summary": "List legal entities",
+    "tags": [
+     "Legal entities"
+    ]
+   },
+   "post": {
+    "description": "Requires a name. The country code and company registration number are optional. Use an ISO 3166-1 alpha-2 country code other than RU or BY.",
+    "operationId": "createLegalEntity",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "properties": {
+         "address": {
+          "type": [
+           "string",
+           "null"
+          ]
+         },
+         "address_line2": {
+          "type": [
+           "string",
+           "null"
+          ]
+         },
+         "business_registration_number": {
+          "type": [
+           "string",
+           "null"
+          ]
+         },
+         "city": {
+          "type": [
+           "string",
+           "null"
+          ]
+         },
+         "country_code": {
+          "type": [
+           "string",
+           "null"
+          ]
+         },
+         "email": {
+          "type": [
+           "string",
+           "null"
+          ]
+         },
+         "legal_name": {
+          "type": [
+           "string",
+           "null"
+          ]
+         },
+         "name": {
+          "type": "string"
+         },
+         "postal_code": {
+          "type": [
+           "string",
+           "null"
+          ]
+         },
+         "region": {
+          "type": [
+           "string",
+           "null"
+          ]
+         },
+         "registration_city": {
+          "type": [
+           "string",
+           "null"
+          ]
+         },
+         "tax_id": {
+          "type": [
+           "string",
+           "null"
+          ]
+         },
+         "vat_number": {
+          "type": [
+           "string",
+           "null"
+          ]
+         },
+         "vat_registered": {
+          "type": "boolean"
+         }
+        },
+        "required": [
+         "name"
+        ],
+        "type": "object"
+       }
+      }
+     }
+    },
+    "responses": {
+     "201": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "properties": {
+          "data": {
+           "properties": {
+            "address": {
+             "type": [
+              "string",
+              "null"
+             ]
+            },
+            "address_line2": {
+             "type": [
+              "string",
+              "null"
+             ]
+            },
+            "business_registration_number": {
+             "type": [
+              "string",
+              "null"
+             ]
+            },
+            "city": {
+             "type": [
+              "string",
+              "null"
+             ]
+            },
+            "country_code": {
+             "type": [
+              "string",
+              "null"
+             ]
+            },
+            "created_at": {
+             "format": "date-time",
+             "type": "string"
+            },
+            "default": {
+             "type": "boolean"
+            },
+            "email": {
+             "type": [
+              "string",
+              "null"
+             ]
+            },
+            "id": {
+             "format": "int64",
+             "type": "integer"
+            },
+            "legal_name": {
+             "type": [
+              "string",
+              "null"
+             ]
+            },
+            "name": {
+             "type": "string"
+            },
+            "postal_code": {
+             "type": [
+              "string",
+              "null"
+             ]
+            },
+            "region": {
+             "type": [
+              "string",
+              "null"
+             ]
+            },
+            "registration_city": {
+             "type": [
+              "string",
+              "null"
+             ]
+            },
+            "tax_id": {
+             "type": [
+              "string",
+              "null"
+             ]
+            },
+            "updated_at": {
+             "format": "date-time",
+             "type": "string"
+            },
+            "vat_number": {
+             "type": [
+              "string",
+              "null"
+             ]
+            },
+            "vat_registered": {
+             "type": "boolean"
+            }
+           },
+           "required": [
+            "id",
+            "name",
+            "country_code",
+            "business_registration_number",
+            "created_at",
+            "updated_at"
+           ],
+           "type": "object"
+          }
+         },
+         "required": [
+          "data"
+         ],
+         "type": "object"
+        }
+       }
+      },
+      "description": "The created legal entity."
+     },
+     "401": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "properties": {
+          "message": {
+           "type": "string"
+          },
+          "status": {
+           "format": "int32",
+           "type": "integer"
+          }
+         },
+         "required": [
+          "status",
+          "message"
+         ],
+         "type": "object"
+        }
+       }
+      },
+      "description": "The API key is missing or invalid."
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "properties": {
+          "errors": {
+           "items": {
+            "type": "string"
+           },
+           "type": "array"
+          }
+         },
+         "required": [
+          "errors"
+         ],
+         "type": "object"
+        }
+       }
+      },
+      "description": "The request is well-formed, but the business rules reject it."
+     }
+    },
+    "summary": "Create legal entity",
+    "tags": [
+     "Legal entities"
+    ]
+   }
+  },
+  "/legal_entities/{id}": {
+   "delete": {
+    "description": "Deletes a non-default legal entity from active results and preserves existing employee assignments.",
+    "operationId": "deleteLegalEntity",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "id",
+      "required": true,
+      "schema": {
+       "format": "int64",
+       "type": "integer"
+      }
+     }
+    ],
+    "responses": {
+     "204": {
+      "description": "No content."
+     },
+     "401": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "properties": {
+          "message": {
+           "type": "string"
+          },
+          "status": {
+           "format": "int32",
+           "type": "integer"
+          }
+         },
+         "required": [
+          "status",
+          "message"
+         ],
+         "type": "object"
+        }
+       }
+      },
+      "description": "The API key is missing or invalid."
+     },
+     "404": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "properties": {
+          "message": {
+           "type": "string"
+          },
+          "status": {
+           "format": "int32",
+           "type": "integer"
+          }
+         },
+         "required": [
+          "status",
+          "message"
+         ],
+         "type": "object"
+        }
+       }
+      },
+      "description": "No such record, or it is not visible to this API key."
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "properties": {
+          "errors": {
+           "items": {
+            "type": "string"
+           },
+           "type": "array"
+          }
+         },
+         "required": [
+          "errors"
+         ],
+         "type": "object"
+        }
+       }
+      },
+      "description": "The request is well-formed, but the business rules reject it."
+     }
+    },
+    "summary": "Delete legal entity",
+    "tags": [
+     "Legal entities"
+    ]
+   },
+   "get": {
+    "operationId": "getLegalEntity",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "id",
+      "required": true,
+      "schema": {
+       "format": "int64",
+       "type": "integer"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "properties": {
+          "data": {
+           "properties": {
+            "address": {
+             "type": [
+              "string",
+              "null"
+             ]
+            },
+            "address_line2": {
+             "type": [
+              "string",
+              "null"
+             ]
+            },
+            "business_registration_number": {
+             "type": [
+              "string",
+              "null"
+             ]
+            },
+            "city": {
+             "type": [
+              "string",
+              "null"
+             ]
+            },
+            "country_code": {
+             "type": [
+              "string",
+              "null"
+             ]
+            },
+            "created_at": {
+             "format": "date-time",
+             "type": "string"
+            },
+            "default": {
+             "type": "boolean"
+            },
+            "email": {
+             "type": [
+              "string",
+              "null"
+             ]
+            },
+            "id": {
+             "format": "int64",
+             "type": "integer"
+            },
+            "legal_name": {
+             "type": [
+              "string",
+              "null"
+             ]
+            },
+            "name": {
+             "type": "string"
+            },
+            "postal_code": {
+             "type": [
+              "string",
+              "null"
+             ]
+            },
+            "region": {
+             "type": [
+              "string",
+              "null"
+             ]
+            },
+            "registration_city": {
+             "type": [
+              "string",
+              "null"
+             ]
+            },
+            "tax_id": {
+             "type": [
+              "string",
+              "null"
+             ]
+            },
+            "updated_at": {
+             "format": "date-time",
+             "type": "string"
+            },
+            "vat_number": {
+             "type": [
+              "string",
+              "null"
+             ]
+            },
+            "vat_registered": {
+             "type": "boolean"
+            }
+           },
+           "required": [
+            "id",
+            "name",
+            "country_code",
+            "business_registration_number",
+            "created_at",
+            "updated_at"
+           ],
+           "type": "object"
+          }
+         },
+         "required": [
+          "data"
+         ],
+         "type": "object"
+        }
+       }
+      },
+      "description": "The legal entity."
+     },
+     "401": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "properties": {
+          "message": {
+           "type": "string"
+          },
+          "status": {
+           "format": "int32",
+           "type": "integer"
+          }
+         },
+         "required": [
+          "status",
+          "message"
+         ],
+         "type": "object"
+        }
+       }
+      },
+      "description": "The API key is missing or invalid."
+     },
+     "404": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "properties": {
+          "message": {
+           "type": "string"
+          },
+          "status": {
+           "format": "int32",
+           "type": "integer"
+          }
+         },
+         "required": [
+          "status",
+          "message"
+         ],
+         "type": "object"
+        }
+       }
+      },
+      "description": "No such record, or it is not visible to this API key."
+     }
+    },
+    "summary": "Get legal entity",
+    "tags": [
+     "Legal entities"
+    ]
+   },
+   "patch": {
+    "description": "Omit fields to keep their values. Send null or an empty string to clear optional fields. Country codes RU and BY are unsupported. A country change removes any previous military accounting setup.",
+    "operationId": "updateLegalEntity",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "id",
+      "required": true,
+      "schema": {
+       "format": "int64",
+       "type": "integer"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "properties": {
+         "address": {
+          "type": [
+           "string",
+           "null"
+          ]
+         },
+         "address_line2": {
+          "type": [
+           "string",
+           "null"
+          ]
+         },
+         "business_registration_number": {
+          "type": [
+           "string",
+           "null"
+          ]
+         },
+         "city": {
+          "type": [
+           "string",
+           "null"
+          ]
+         },
+         "country_code": {
+          "type": [
+           "string",
+           "null"
+          ]
+         },
+         "email": {
+          "type": [
+           "string",
+           "null"
+          ]
+         },
+         "legal_name": {
+          "type": [
+           "string",
+           "null"
+          ]
+         },
+         "name": {
+          "type": "string"
+         },
+         "postal_code": {
+          "type": [
+           "string",
+           "null"
+          ]
+         },
+         "region": {
+          "type": [
+           "string",
+           "null"
+          ]
+         },
+         "registration_city": {
+          "type": [
+           "string",
+           "null"
+          ]
+         },
+         "tax_id": {
+          "type": [
+           "string",
+           "null"
+          ]
+         },
+         "vat_number": {
+          "type": [
+           "string",
+           "null"
+          ]
+         },
+         "vat_registered": {
+          "type": "boolean"
+         }
+        },
+        "type": "object"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "properties": {
+          "data": {
+           "properties": {
+            "address": {
+             "type": [
+              "string",
+              "null"
+             ]
+            },
+            "address_line2": {
+             "type": [
+              "string",
+              "null"
+             ]
+            },
+            "business_registration_number": {
+             "type": [
+              "string",
+              "null"
+             ]
+            },
+            "city": {
+             "type": [
+              "string",
+              "null"
+             ]
+            },
+            "country_code": {
+             "type": [
+              "string",
+              "null"
+             ]
+            },
+            "created_at": {
+             "format": "date-time",
+             "type": "string"
+            },
+            "default": {
+             "type": "boolean"
+            },
+            "email": {
+             "type": [
+              "string",
+              "null"
+             ]
+            },
+            "id": {
+             "format": "int64",
+             "type": "integer"
+            },
+            "legal_name": {
+             "type": [
+              "string",
+              "null"
+             ]
+            },
+            "name": {
+             "type": "string"
+            },
+            "postal_code": {
+             "type": [
+              "string",
+              "null"
+             ]
+            },
+            "region": {
+             "type": [
+              "string",
+              "null"
+             ]
+            },
+            "registration_city": {
+             "type": [
+              "string",
+              "null"
+             ]
+            },
+            "tax_id": {
+             "type": [
+              "string",
+              "null"
+             ]
+            },
+            "updated_at": {
+             "format": "date-time",
+             "type": "string"
+            },
+            "vat_number": {
+             "type": [
+              "string",
+              "null"
+             ]
+            },
+            "vat_registered": {
+             "type": "boolean"
+            }
+           },
+           "required": [
+            "id",
+            "name",
+            "country_code",
+            "business_registration_number",
+            "created_at",
+            "updated_at"
+           ],
+           "type": "object"
+          }
+         },
+         "required": [
+          "data"
+         ],
+         "type": "object"
+        }
+       }
+      },
+      "description": "The updated legal entity."
+     },
+     "401": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "properties": {
+          "message": {
+           "type": "string"
+          },
+          "status": {
+           "format": "int32",
+           "type": "integer"
+          }
+         },
+         "required": [
+          "status",
+          "message"
+         ],
+         "type": "object"
+        }
+       }
+      },
+      "description": "The API key is missing or invalid."
+     },
+     "404": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "properties": {
+          "message": {
+           "type": "string"
+          },
+          "status": {
+           "format": "int32",
+           "type": "integer"
+          }
+         },
+         "required": [
+          "status",
+          "message"
+         ],
+         "type": "object"
+        }
+       }
+      },
+      "description": "No such record, or it is not visible to this API key."
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "properties": {
+          "errors": {
+           "items": {
+            "type": "string"
+           },
+           "type": "array"
+          }
+         },
+         "required": [
+          "errors"
+         ],
+         "type": "object"
+        }
+       }
+      },
+      "description": "The request is well-formed, but the business rules reject it."
+     }
+    },
+    "summary": "Update legal entity",
     "tags": [
      "Legal entities"
     ]
@@ -37090,6 +38369,12 @@
          "properties": {
           "errors": {
            "properties": {
+            "base": {
+             "items": {
+              "type": "string"
+             },
+             "type": "array"
+            },
             "filled_by": {
              "items": {
               "type": "string"
@@ -39521,6 +40806,65 @@
      }
     ],
     "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "properties": {
+          "data": {
+           "properties": {
+            "description": {
+             "type": [
+              "string",
+              "null"
+             ]
+            },
+            "from_year": {
+             "format": "int32",
+             "type": "integer"
+            },
+            "id": {
+             "format": "int64",
+             "type": "integer"
+            },
+            "name": {
+             "type": "string"
+            },
+            "school": {
+             "type": "string"
+            },
+            "subject": {
+             "type": [
+              "string",
+              "null"
+             ]
+            },
+            "to_year": {
+             "format": "int32",
+             "type": "integer"
+            }
+           },
+           "required": [
+            "id",
+            "school",
+            "name",
+            "from_year",
+            "to_year",
+            "subject",
+            "description"
+           ],
+           "type": "object"
+          }
+         },
+         "required": [
+          "data"
+         ],
+         "type": "object"
+        }
+       }
+      },
+      "description": "The candidate education."
+     },
      "401": {
       "content": {
        "application/json": {
@@ -40137,6 +41481,68 @@
      }
     ],
     "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "properties": {
+          "data": {
+           "properties": {
+            "company": {
+             "type": "string"
+            },
+            "description": {
+             "type": [
+              "string",
+              "null"
+             ]
+            },
+            "ends_on": {
+             "format": "date",
+             "type": [
+              "string",
+              "null"
+             ]
+            },
+            "id": {
+             "format": "int64",
+             "type": "integer"
+            },
+            "location": {
+             "type": [
+              "string",
+              "null"
+             ]
+            },
+            "starts_on": {
+             "format": "date",
+             "type": "string"
+            },
+            "title": {
+             "type": "string"
+            }
+           },
+           "required": [
+            "id",
+            "title",
+            "company",
+            "starts_on",
+            "ends_on",
+            "location",
+            "description"
+           ],
+           "type": "object"
+          }
+         },
+         "required": [
+          "data"
+         ],
+         "type": "object"
+        }
+       }
+      },
+      "description": "The candidate experience."
+     },
      "401": {
       "content": {
        "application/json": {
@@ -54052,47 +55458,180 @@
       "application/json": {
        "schema": {
         "properties": {
-         "friday_hours": {
+         "friday_break_hours": {
+          "description": "Hours of break on Friday. On a pattern with start and end times, the day's hours are the time between them less this break.",
           "format": "float",
           "type": "number"
          },
-         "monday_hours": {
+         "friday_end_time": {
+          "description": "When the workday ends on Friday, as HH:MM in UTC. The day is the employee's own Friday; only the clock is in UTC. An end before the start runs past midnight. Any value other than HH:MM, null, or an empty string returns 422.",
+          "type": [
+           "string",
+           "null"
+          ]
+         },
+         "friday_hours": {
+          "description": "Hours worked on Friday. On a pattern with start and end times they come from the times, and a different value is refused.",
           "format": "float",
           "type": "number"
+         },
+         "friday_start_time": {
+          "description": "When the workday starts on Friday, as HH:MM in UTC. The day is the employee's own Friday; only the clock is in UTC. Send it with friday_end_time; null for both makes the day off. A start or end time on any day makes the pattern one of start and end times. Any value other than HH:MM, null, or an empty string returns 422.",
+          "type": [
+           "string",
+           "null"
+          ]
+         },
+         "monday_break_hours": {
+          "description": "Hours of break on Monday. On a pattern with start and end times, the day's hours are the time between them less this break.",
+          "format": "float",
+          "type": "number"
+         },
+         "monday_end_time": {
+          "description": "When the workday ends on Monday, as HH:MM in UTC. The day is the employee's own Monday; only the clock is in UTC. An end before the start runs past midnight. Any value other than HH:MM, null, or an empty string returns 422.",
+          "type": [
+           "string",
+           "null"
+          ]
+         },
+         "monday_hours": {
+          "description": "Hours worked on Monday. On a pattern with start and end times they come from the times, and a different value is refused.",
+          "format": "float",
+          "type": "number"
+         },
+         "monday_start_time": {
+          "description": "When the workday starts on Monday, as HH:MM in UTC. The day is the employee's own Monday; only the clock is in UTC. Send it with monday_end_time; null for both makes the day off. A start or end time on any day makes the pattern one of start and end times. Any value other than HH:MM, null, or an empty string returns 422.",
+          "type": [
+           "string",
+           "null"
+          ]
          },
          "name": {
           "type": "string"
          },
-         "saturday_hours": {
+         "saturday_break_hours": {
+          "description": "Hours of break on Saturday. On a pattern with start and end times, the day's hours are the time between them less this break.",
           "format": "float",
           "type": "number"
+         },
+         "saturday_end_time": {
+          "description": "When the workday ends on Saturday, as HH:MM in UTC. The day is the employee's own Saturday; only the clock is in UTC. An end before the start runs past midnight. Any value other than HH:MM, null, or an empty string returns 422.",
+          "type": [
+           "string",
+           "null"
+          ]
+         },
+         "saturday_hours": {
+          "description": "Hours worked on Saturday. On a pattern with start and end times they come from the times, and a different value is refused.",
+          "format": "float",
+          "type": "number"
+         },
+         "saturday_start_time": {
+          "description": "When the workday starts on Saturday, as HH:MM in UTC. The day is the employee's own Saturday; only the clock is in UTC. Send it with saturday_end_time; null for both makes the day off. A start or end time on any day makes the pattern one of start and end times. Any value other than HH:MM, null, or an empty string returns 422.",
+          "type": [
+           "string",
+           "null"
+          ]
+         },
+         "sunday_break_hours": {
+          "description": "Hours of break on Sunday. On a pattern with start and end times, the day's hours are the time between them less this break.",
+          "format": "float",
+          "type": "number"
+         },
+         "sunday_end_time": {
+          "description": "When the workday ends on Sunday, as HH:MM in UTC. The day is the employee's own Sunday; only the clock is in UTC. An end before the start runs past midnight. Any value other than HH:MM, null, or an empty string returns 422.",
+          "type": [
+           "string",
+           "null"
+          ]
          },
          "sunday_hours": {
+          "description": "Hours worked on Sunday. On a pattern with start and end times they come from the times, and a different value is refused.",
           "format": "float",
           "type": "number"
+         },
+         "sunday_start_time": {
+          "description": "When the workday starts on Sunday, as HH:MM in UTC. The day is the employee's own Sunday; only the clock is in UTC. Send it with sunday_end_time; null for both makes the day off. A start or end time on any day makes the pattern one of start and end times. Any value other than HH:MM, null, or an empty string returns 422.",
+          "type": [
+           "string",
+           "null"
+          ]
+         },
+         "thursday_break_hours": {
+          "description": "Hours of break on Thursday. On a pattern with start and end times, the day's hours are the time between them less this break.",
+          "format": "float",
+          "type": "number"
+         },
+         "thursday_end_time": {
+          "description": "When the workday ends on Thursday, as HH:MM in UTC. The day is the employee's own Thursday; only the clock is in UTC. An end before the start runs past midnight. Any value other than HH:MM, null, or an empty string returns 422.",
+          "type": [
+           "string",
+           "null"
+          ]
          },
          "thursday_hours": {
+          "description": "Hours worked on Thursday. On a pattern with start and end times they come from the times, and a different value is refused.",
           "format": "float",
           "type": "number"
+         },
+         "thursday_start_time": {
+          "description": "When the workday starts on Thursday, as HH:MM in UTC. The day is the employee's own Thursday; only the clock is in UTC. Send it with thursday_end_time; null for both makes the day off. A start or end time on any day makes the pattern one of start and end times. Any value other than HH:MM, null, or an empty string returns 422.",
+          "type": [
+           "string",
+           "null"
+          ]
+         },
+         "tuesday_break_hours": {
+          "description": "Hours of break on Tuesday. On a pattern with start and end times, the day's hours are the time between them less this break.",
+          "format": "float",
+          "type": "number"
+         },
+         "tuesday_end_time": {
+          "description": "When the workday ends on Tuesday, as HH:MM in UTC. The day is the employee's own Tuesday; only the clock is in UTC. An end before the start runs past midnight. Any value other than HH:MM, null, or an empty string returns 422.",
+          "type": [
+           "string",
+           "null"
+          ]
          },
          "tuesday_hours": {
+          "description": "Hours worked on Tuesday. On a pattern with start and end times they come from the times, and a different value is refused.",
           "format": "float",
           "type": "number"
          },
-         "wednesday_hours": {
+         "tuesday_start_time": {
+          "description": "When the workday starts on Tuesday, as HH:MM in UTC. The day is the employee's own Tuesday; only the clock is in UTC. Send it with tuesday_end_time; null for both makes the day off. A start or end time on any day makes the pattern one of start and end times. Any value other than HH:MM, null, or an empty string returns 422.",
+          "type": [
+           "string",
+           "null"
+          ]
+         },
+         "wednesday_break_hours": {
+          "description": "Hours of break on Wednesday. On a pattern with start and end times, the day's hours are the time between them less this break.",
           "format": "float",
           "type": "number"
+         },
+         "wednesday_end_time": {
+          "description": "When the workday ends on Wednesday, as HH:MM in UTC. The day is the employee's own Wednesday; only the clock is in UTC. An end before the start runs past midnight. Any value other than HH:MM, null, or an empty string returns 422.",
+          "type": [
+           "string",
+           "null"
+          ]
+         },
+         "wednesday_hours": {
+          "description": "Hours worked on Wednesday. On a pattern with start and end times they come from the times, and a different value is refused.",
+          "format": "float",
+          "type": "number"
+         },
+         "wednesday_start_time": {
+          "description": "When the workday starts on Wednesday, as HH:MM in UTC. The day is the employee's own Wednesday; only the clock is in UTC. Send it with wednesday_end_time; null for both makes the day off. A start or end time on any day makes the pattern one of start and end times. Any value other than HH:MM, null, or an empty string returns 422.",
+          "type": [
+           "string",
+           "null"
+          ]
          }
         },
         "required": [
-         "name",
-         "monday_hours",
-         "tuesday_hours",
-         "wednesday_hours",
-         "thursday_hours",
-         "friday_hours",
-         "saturday_hours",
-         "sunday_hours"
+         "name"
         ],
         "type": "object"
        }
@@ -54356,41 +55895,178 @@
       "application/json": {
        "schema": {
         "properties": {
-         "friday_hours": {
+         "friday_break_hours": {
+          "description": "Hours of break on Friday. On a pattern with start and end times, the day's hours are the time between them less this break.",
           "format": "float",
           "type": "number"
          },
-         "monday_hours": {
+         "friday_end_time": {
+          "description": "When the workday ends on Friday, as HH:MM in UTC. The day is the employee's own Friday; only the clock is in UTC. An end before the start runs past midnight. Any value other than HH:MM, null, or an empty string returns 422.",
+          "type": [
+           "string",
+           "null"
+          ]
+         },
+         "friday_hours": {
+          "description": "Hours worked on Friday. On a pattern with start and end times they come from the times, and a different value is refused.",
           "format": "float",
           "type": "number"
+         },
+         "friday_start_time": {
+          "description": "When the workday starts on Friday, as HH:MM in UTC. The day is the employee's own Friday; only the clock is in UTC. Send it with friday_end_time; null for both makes the day off. Refused on a pattern with total hours. Any value other than HH:MM, null, or an empty string returns 422.",
+          "type": [
+           "string",
+           "null"
+          ]
+         },
+         "monday_break_hours": {
+          "description": "Hours of break on Monday. On a pattern with start and end times, the day's hours are the time between them less this break.",
+          "format": "float",
+          "type": "number"
+         },
+         "monday_end_time": {
+          "description": "When the workday ends on Monday, as HH:MM in UTC. The day is the employee's own Monday; only the clock is in UTC. An end before the start runs past midnight. Any value other than HH:MM, null, or an empty string returns 422.",
+          "type": [
+           "string",
+           "null"
+          ]
+         },
+         "monday_hours": {
+          "description": "Hours worked on Monday. On a pattern with start and end times they come from the times, and a different value is refused.",
+          "format": "float",
+          "type": "number"
+         },
+         "monday_start_time": {
+          "description": "When the workday starts on Monday, as HH:MM in UTC. The day is the employee's own Monday; only the clock is in UTC. Send it with monday_end_time; null for both makes the day off. Refused on a pattern with total hours. Any value other than HH:MM, null, or an empty string returns 422.",
+          "type": [
+           "string",
+           "null"
+          ]
          },
          "name": {
           "type": "string"
          },
-         "saturday_hours": {
+         "saturday_break_hours": {
+          "description": "Hours of break on Saturday. On a pattern with start and end times, the day's hours are the time between them less this break.",
           "format": "float",
           "type": "number"
+         },
+         "saturday_end_time": {
+          "description": "When the workday ends on Saturday, as HH:MM in UTC. The day is the employee's own Saturday; only the clock is in UTC. An end before the start runs past midnight. Any value other than HH:MM, null, or an empty string returns 422.",
+          "type": [
+           "string",
+           "null"
+          ]
+         },
+         "saturday_hours": {
+          "description": "Hours worked on Saturday. On a pattern with start and end times they come from the times, and a different value is refused.",
+          "format": "float",
+          "type": "number"
+         },
+         "saturday_start_time": {
+          "description": "When the workday starts on Saturday, as HH:MM in UTC. The day is the employee's own Saturday; only the clock is in UTC. Send it with saturday_end_time; null for both makes the day off. Refused on a pattern with total hours. Any value other than HH:MM, null, or an empty string returns 422.",
+          "type": [
+           "string",
+           "null"
+          ]
+         },
+         "sunday_break_hours": {
+          "description": "Hours of break on Sunday. On a pattern with start and end times, the day's hours are the time between them less this break.",
+          "format": "float",
+          "type": "number"
+         },
+         "sunday_end_time": {
+          "description": "When the workday ends on Sunday, as HH:MM in UTC. The day is the employee's own Sunday; only the clock is in UTC. An end before the start runs past midnight. Any value other than HH:MM, null, or an empty string returns 422.",
+          "type": [
+           "string",
+           "null"
+          ]
          },
          "sunday_hours": {
+          "description": "Hours worked on Sunday. On a pattern with start and end times they come from the times, and a different value is refused.",
           "format": "float",
           "type": "number"
+         },
+         "sunday_start_time": {
+          "description": "When the workday starts on Sunday, as HH:MM in UTC. The day is the employee's own Sunday; only the clock is in UTC. Send it with sunday_end_time; null for both makes the day off. Refused on a pattern with total hours. Any value other than HH:MM, null, or an empty string returns 422.",
+          "type": [
+           "string",
+           "null"
+          ]
+         },
+         "thursday_break_hours": {
+          "description": "Hours of break on Thursday. On a pattern with start and end times, the day's hours are the time between them less this break.",
+          "format": "float",
+          "type": "number"
+         },
+         "thursday_end_time": {
+          "description": "When the workday ends on Thursday, as HH:MM in UTC. The day is the employee's own Thursday; only the clock is in UTC. An end before the start runs past midnight. Any value other than HH:MM, null, or an empty string returns 422.",
+          "type": [
+           "string",
+           "null"
+          ]
          },
          "thursday_hours": {
+          "description": "Hours worked on Thursday. On a pattern with start and end times they come from the times, and a different value is refused.",
           "format": "float",
           "type": "number"
+         },
+         "thursday_start_time": {
+          "description": "When the workday starts on Thursday, as HH:MM in UTC. The day is the employee's own Thursday; only the clock is in UTC. Send it with thursday_end_time; null for both makes the day off. Refused on a pattern with total hours. Any value other than HH:MM, null, or an empty string returns 422.",
+          "type": [
+           "string",
+           "null"
+          ]
+         },
+         "tuesday_break_hours": {
+          "description": "Hours of break on Tuesday. On a pattern with start and end times, the day's hours are the time between them less this break.",
+          "format": "float",
+          "type": "number"
+         },
+         "tuesday_end_time": {
+          "description": "When the workday ends on Tuesday, as HH:MM in UTC. The day is the employee's own Tuesday; only the clock is in UTC. An end before the start runs past midnight. Any value other than HH:MM, null, or an empty string returns 422.",
+          "type": [
+           "string",
+           "null"
+          ]
          },
          "tuesday_hours": {
+          "description": "Hours worked on Tuesday. On a pattern with start and end times they come from the times, and a different value is refused.",
           "format": "float",
           "type": "number"
          },
-         "wednesday_hours": {
+         "tuesday_start_time": {
+          "description": "When the workday starts on Tuesday, as HH:MM in UTC. The day is the employee's own Tuesday; only the clock is in UTC. Send it with tuesday_end_time; null for both makes the day off. Refused on a pattern with total hours. Any value other than HH:MM, null, or an empty string returns 422.",
+          "type": [
+           "string",
+           "null"
+          ]
+         },
+         "wednesday_break_hours": {
+          "description": "Hours of break on Wednesday. On a pattern with start and end times, the day's hours are the time between them less this break.",
           "format": "float",
           "type": "number"
+         },
+         "wednesday_end_time": {
+          "description": "When the workday ends on Wednesday, as HH:MM in UTC. The day is the employee's own Wednesday; only the clock is in UTC. An end before the start runs past midnight. Any value other than HH:MM, null, or an empty string returns 422.",
+          "type": [
+           "string",
+           "null"
+          ]
+         },
+         "wednesday_hours": {
+          "description": "Hours worked on Wednesday. On a pattern with start and end times they come from the times, and a different value is refused.",
+          "format": "float",
+          "type": "number"
+         },
+         "wednesday_start_time": {
+          "description": "When the workday starts on Wednesday, as HH:MM in UTC. The day is the employee's own Wednesday; only the clock is in UTC. Send it with wednesday_end_time; null for both makes the day off. Refused on a pattern with total hours. Any value other than HH:MM, null, or an empty string returns 422.",
+          "type": [
+           "string",
+           "null"
+          ]
          }
         },
-        "required": [
-         "name"
-        ],
         "type": "object"
        }
       }

@@ -16,8 +16,8 @@ func TestRegistryCoversWholeSpec(t *testing.T) {
 	if registry.Info.OpCount != len(registry.Ops) {
 		t.Errorf("Info.OpCount = %d, len(Ops) = %d", registry.Info.OpCount, len(registry.Ops))
 	}
-	if len(registry.Ops) != 280 {
-		t.Errorf("expected 280 operations from the vendored spec, got %d — regenerate with `make generate` and review the golden diff", len(registry.Ops))
+	if len(registry.Ops) != 285 {
+		t.Errorf("expected 285 operations from the vendored spec, got %d — regenerate with `make generate` and review the golden diff", len(registry.Ops))
 	}
 
 	curated := 0

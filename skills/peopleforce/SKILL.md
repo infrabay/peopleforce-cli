@@ -145,7 +145,7 @@ terminal raw.
 
 ```bash
 peopleforce commands              # v3 command tree as JSON, one call
-peopleforce api ops               # all ~280 API operations (method, path)
+peopleforce api ops               # all ~285 API operations (method, path)
 peopleforce api describe GET /employees   # params/body schema of one op
 ```
 

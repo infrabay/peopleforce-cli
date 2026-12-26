@@ -46,7 +46,7 @@ var sources = []source{
 		page:     "https://developer.peopleforce.io/company/v3/reference/employees/list-employees",
 		out:      "internal/spec/peopleforce-openapi.json",
 		basePath: "/api/public/v3",
-		minOps:   280,
+		minOps:   285,
 	},
 	{
 		version:  "v4",

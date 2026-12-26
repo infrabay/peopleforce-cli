@@ -246,7 +246,7 @@ With one key and one role per person, that affects nobody else.
 
 ```bash
 peopleforce commands                        # v3 command tree as JSON, one call (`v4 commands` for v4)
-peopleforce api ops                         # every API operation (~280)
+peopleforce api ops                         # every API operation (~285)
 peopleforce api describe GET /employees     # params & body schema of one op
 peopleforce api call GET '/employees?page=2'  # raw escape hatch, still authed+normalized
 ```
