@@ -1,9 +1,9 @@
-// Command specfetch refreshes the vendored OpenAPI spec
-// (internal/spec/peopleforce-openapi.json) from the PeopleForce docs site.
+// Command specfetch refreshes the vendored OpenAPI specs of Company API v3 and
+// v4 (internal/spec/*.json) from the PeopleForce docs site.
 //
 // PeopleForce publishes no spec download. Every API reference page of
 // developer.peopleforce.io embeds the complete document of its API version in
-// the Next.js flight data, so one page is enough. The older source, the
+// the Next.js flight data, so one page per version is enough. The older source, the
 // ReadMe registry, is frozen at 203 operations.
 //
 // Run from the repo root:
@@ -26,38 +26,66 @@ import (
 	"time"
 )
 
-const (
-	defaultPage = "https://developer.peopleforce.io/company/v3/reference/employees/list-employees"
-	defaultOut  = "internal/spec/peopleforce-openapi.json"
+const maxPageBytes = 32 << 20
 
+// source is where the spec of one API version comes from.
+type source struct {
+	version string
+	page    string // any reference page of that version
+	out     string
 	// basePath prefixes every documented path. The CLI keeps it in the base
 	// URL, so `api call GET /employees` and --api-url keep working.
-	basePath = "/api/public/v3"
+	basePath string
+	// minOps guards against vendoring a partial document.
+	minOps int
+}
 
-	// minOperations guards against vendoring a partial document.
-	minOperations = 280
-
-	maxPageBytes = 32 << 20
-)
+var sources = []source{
+	{
+		version:  "v3",
+		page:     "https://developer.peopleforce.io/company/v3/reference/employees/list-employees",
+		out:      "internal/spec/peopleforce-openapi.json",
+		basePath: "/api/public/v3",
+		minOps:   280,
+	},
+	{
+		version:  "v4",
+		page:     "https://developer.peopleforce.io/company/v4/reference/people/getPeople",
+		out:      "internal/spec/peopleforce-openapi-v4.json",
+		basePath: "/api/v4",
+		minOps:   74,
+	},
+}
 
 func main() {
-	page := flag.String("url", defaultPage, "any Company API v3 reference page of the docs site")
-	out := flag.String("out", defaultOut, "file to write")
-	minOps := flag.Int("min-operations", minOperations, "fail when the document has fewer operations; lower it only for a removal confirmed upstream")
+	for i := range sources {
+		s := &sources[i]
+		flag.StringVar(&s.page, s.version+"-url", s.page, "any Company API "+s.version+" reference page of the docs site")
+		flag.IntVar(&s.minOps, s.version+"-min-operations", s.minOps, "fail when the "+s.version+" document has fewer operations; lower it only for a removal confirmed upstream")
+	}
 	flag.Parse()
 
-	html, err := fetch(*page)
-	if err != nil {
-		log.Fatalf("fetching %s: %v", *page, err)
+	// Nothing is written until every version converted, so a failure never
+	// leaves one spec refreshed and the other not.
+	specs := make([][]byte, len(sources))
+	for i, s := range sources {
+		html, err := fetch(s.page)
+		if err != nil {
+			log.Fatalf("fetching %s: %v", s.page, err)
+		}
+		spec, ops, err := convert(html, s.basePath, s.minOps)
+		if err != nil {
+			log.Fatalf("%s: %v", s.page, err)
+		}
+		specs[i] = spec
+		fmt.Printf("spec %s: %d operations\n", s.version, ops)
 	}
-	spec, ops, err := convert(html, *minOps)
-	if err != nil {
-		log.Fatalf("%s: %v", *page, err)
+	for i, s := range sources {
+		if err := os.WriteFile(s.out, specs[i], 0o644); err != nil {
+			log.Fatalf("writing %s: %v", s.out, err)
+		}
+		fmt.Printf("wrote %s\n", s.out)
 	}
-	if err := os.WriteFile(*out, spec, 0o644); err != nil {
-		log.Fatalf("writing %s: %v", *out, err)
-	}
-	fmt.Printf("spec: %d operations → %s\n", ops, *out)
 }
 
 func fetch(url string) ([]byte, error) {
@@ -83,17 +111,17 @@ func fetch(url string) ([]byte, error) {
 // convert turns a docs page into the vendored spec: extracted, with paths
 // relative to the API base, keys sorted and indented so that the next refresh
 // is a readable diff.
-func convert(html []byte, minOps int) ([]byte, int, error) {
+func convert(html []byte, basePath string, minOps int) ([]byte, int, error) {
 	doc, err := extract(html)
 	if err != nil {
 		return nil, 0, err
 	}
-	ops, err := relativize(doc)
+	ops, err := relativize(doc, basePath)
 	if err != nil {
 		return nil, 0, err
 	}
 	if ops < minOps {
-		return nil, 0, fmt.Errorf("the document has %d operations, want at least %d (see -min-operations)", ops, minOps)
+		return nil, 0, fmt.Errorf("the document has %d operations, want at least %d (see the -*-min-operations flags)", ops, minOps)
 	}
 	var b bytes.Buffer
 	enc := json.NewEncoder(&b)
@@ -119,16 +147,17 @@ func extract(html []byte) (map[string]any, error) {
 		}
 		flight.WriteString(chunk)
 	}
-	const marker = `{"openapi":`
-	data := flight.String()
-	start := strings.Index(data, marker)
-	if start < 0 {
+	// The key that holds the document: its own first key differs per version
+	// ("openapi" on v3 pages, "info" on v4 ones).
+	const marker = `"bundled":`
+	_, data, found := strings.Cut(flight.String(), marker)
+	if !found {
 		return nil, errors.New("no OpenAPI document in the page; the docs site has probably changed")
 	}
-	if strings.Contains(data[start+len(marker):], marker) {
+	if strings.Contains(data, marker) {
 		return nil, errors.New("more than one OpenAPI document in the page")
 	}
-	dec := json.NewDecoder(strings.NewReader(data[start:]))
+	dec := json.NewDecoder(strings.NewReader(data))
 	dec.UseNumber()
 	var doc map[string]any
 	if err := dec.Decode(&doc); err != nil {
@@ -174,7 +203,7 @@ func decodeFlight(v any) (any, error) {
 
 // relativize moves basePath from every path into the server URL and counts
 // the operations.
-func relativize(doc map[string]any) (int, error) {
+func relativize(doc map[string]any, basePath string) (int, error) {
 	servers, _ := doc["servers"].([]any)
 	if len(servers) != 1 {
 		return 0, fmt.Errorf("want exactly one server, got %d", len(servers))

@@ -25,7 +25,9 @@ exactly what the installed version supports.
 
 ## Auth
 
-Requires an API token in `PEOPLEFORCE_API_KEY` (or a config-file profile).
+Requires an API token in `PEOPLEFORCE_API_KEY` (or a config-file profile). With
+only a service account key, in `PEOPLEFORCE_V4_API_KEY`, read
+[Which commands: v3 or v4](#which-commands-v3-or-v4) first.
 Verify before doing work:
 
 ```bash
@@ -51,12 +53,60 @@ pass show peopleforce | peopleforce employees list --api-key - # one-off
 `--api-key -` and `--input -` both consume stdin, so combining them is a
 usage error (exit 2), never a race for the same stream.
 
-401 and 403 mean different things and are worth reading carefully: 401 is a
-missing or invalid key, while 403 means the key was recognized but the request
+On v3, 401 and 403 mean different things and are worth reading carefully: 401
+is a missing or invalid key, or a service account key, which only the `v4`
+commands accept, while 403 means the key was recognized but the request
 was refused — usually because API access is not enabled for that key, or the
 caller's IP is outside the PeopleForce allowlist. A 403 on every endpoint with
 a well-formed key is almost never the key itself, so do not send the user
 hunting for a new token before checking the allowlist.
+
+## Which commands: v3 or v4
+
+There are two APIs with separate keys. Use the commands for the key you have:
+
+- `PEOPLEFORCE_API_KEY` (Company API key): every command in this file that does
+  not start with `v4`. The default, and the larger API.
+- `PEOPLEFORCE_V4_API_KEY` (service account key): only `peopleforce v4 ...`.
+  This is usually your own agent key, limited by PeopleForce roles.
+
+With both, use v3 unless the user asks for v4. Never switch to the other key
+to get around a v4 result that is empty or refused.
+
+```bash
+peopleforce v4 auth status    # also reports people_visible and people_count
+peopleforce v4 commands       # the v4 command tree; `peopleforce commands` omits it
+peopleforce v4 people list --status active --per-page 100 --all   # default status is all
+peopleforce v4 people get 123                                     # includes custom fields
+peopleforce v4 leave requests list --states pending
+peopleforce v4 leave balances list --employee-ids 123
+peopleforce v4 api ops        # every v4 operation
+peopleforce v4 api call GET '/perform/objectives?states[]=opened' --all
+```
+
+- **Missing can mean not permitted.** People outside the key's roles are left
+  out of lists and answer 404 one by one; fields the roles do not grant are
+  absent, not `null`. `--jq '.data[] | {id, hired_on}'` prints an absent field
+  as `null` too; `--jq '.data[] | has("hired_on")'` tells hidden from empty
+  (`.data | ...` for a single person). `--fields` warns "matched no data" only
+  when no returned item has the field. Say "not visible to this key" rather than "does not
+  exist", and never write a value because a field looked empty.
+- `"people_visible": false` means the key has no role, or the role covers
+  nobody. Ask the user to have a PeopleForce admin fix it under Settings →
+  Roles & permissions. These roles attach to the key, not to the user, so the
+  user's own access says nothing about the key's.
+- A v4 403 means that the key's roles lack a permission (Time off for leave).
+  Service account keys have no IP allowlist.
+- Curated v4 commands only read (people, leave, departments, divisions,
+  locations, job-titles, job-levels, work-types). Writes go through
+  `v4 api call`; preview with `--dry-run`. A termination needs `--yes`.
+- With `v4 api call ... --all` the start page is `--page N`, not `page=` in the
+  path. When resuming, keep the same `--per-page` / `per_page`.
+- v4 timestamps are ISO 8601. In an `api call` path use `Z` or `%2B02:00`.
+- v4 has no overtime, leave creation, teams or tasks. A 404 on a documented
+  endpoint can also mean that it is not live yet.
+- Exit 2 with "no v4 URL is set": the v3 URL is overridden (a mock or proxy).
+  Ask the user for the v4 URL; do not unset the override.
 
 ## Output contract
 
@@ -94,7 +144,7 @@ terminal raw.
 ## Discovering commands
 
 ```bash
-peopleforce commands              # entire command tree as JSON, one call
+peopleforce commands              # v3 command tree as JSON, one call
 peopleforce api ops               # all ~280 API operations (method, path)
 peopleforce api describe GET /employees   # params/body schema of one op
 ```

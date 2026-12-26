@@ -77,6 +77,9 @@ type App struct {
 	maxRetries int
 	timeout    time.Duration
 
+	// api is the API version of the running command: v3, unless the command
+	// sits under `peopleforce v4`.
+	api      *apiVersion
 	resolved *config.Resolved
 }
 
@@ -199,7 +202,7 @@ func (a *App) resolveConfig() (*config.Resolved, error) {
 	if err != nil {
 		return nil, err
 	}
-	r, err := config.Resolve(key, a.flagAPIURL, a.flagProfile)
+	r, err := a.api.creds.Resolve(key, a.flagAPIURL, a.flagProfile)
 	if err != nil {
 		ee := usageErr("loading config: %v", err)
 		ee.cause = err
@@ -228,12 +231,12 @@ func (a *App) client() (*httpx.Client, error) {
 			profileFlag = " --profile " + r.Profile
 		}
 		return nil, &ExitError{Code: ExitAuth, Type: "auth",
-			Message: fmt.Sprintf("no API key configured%s: set %s, pass --api-key (or --api-key - to read it from stdin), "+
-				"or run `peopleforce auth login --api-key <key>%s`", scope, config.EnvAPIKey, profileFlag)}
+			Message: fmt.Sprintf("no %s configured%s: set %s, pass --api-key (or --api-key - to read it from stdin), "+
+				"or run `%s --api-key <key>%s`%s", a.api.keyName, scope, a.api.creds.EnvKey, a.api.creds.Login, profileFlag, a.v4KeyHint())}
 	}
 	a.warnInsecureURL(r.APIURL)
 	c := &httpx.Client{
-		BaseURL:    r.APIURL,
+		BaseURL:    a.baseURL(r.APIURL),
 		APIKey:     r.APIKey,
 		UserAgent:  "peopleforce-cli/" + Version,
 		MaxRetries: a.maxRetries,
@@ -247,6 +250,14 @@ func (a *App) client() (*httpx.Client, error) {
 	return c, nil
 }
 
+// baseURL applies the default of the running command's API version.
+func (a *App) baseURL(configured string) string {
+	if configured != "" {
+		return configured
+	}
+	return a.api.baseURL
+}
+
 // previewClient builds the credential-free client that --dry-run uses to
 // render the URL it would call. --dry-run must work with no credentials at
 // all, so a config that cannot be resolved is not fatal here — but when it
@@ -255,7 +266,7 @@ func (a *App) client() (*httpx.Client, error) {
 func (a *App) previewClient() (*httpx.Client, error) {
 	r, err := a.resolveConfig()
 	if err == nil {
-		return &httpx.Client{BaseURL: r.APIURL}, nil
+		return &httpx.Client{BaseURL: a.baseURL(r.APIURL)}, nil
 	}
 	if errors.Is(err, config.ErrURL) {
 		return nil, err // the real run refuses this URL too
@@ -266,12 +277,17 @@ func (a *App) previewClient() (*httpx.Client, error) {
 	// the real run would target somewhere else entirely.
 	url := a.flagAPIURL
 	if url == "" {
-		url = os.Getenv(config.EnvAPIURL)
+		url = os.Getenv(a.api.creds.EnvURL)
 	}
 	if err := config.CheckURL(url); err != nil {
 		return nil, usageErr("%v", err)
 	}
-	return &httpx.Client{BaseURL: url}, nil
+	// Without a v4 URL, only the config can tell whether v4 may use its
+	// default (see config.Resolve), so a v4 preview fails like the real run.
+	if url == "" && a.api == &apiV4 {
+		return nil, err
+	}
+	return &httpx.Client{BaseURL: a.baseURL(url)}, nil
 }
 
 // warnInsecureURL flags a plaintext API URL. A copy-pasted http:// base URL
@@ -327,15 +343,29 @@ Environment:
   PEOPLEFORCE_API_URL   override the API base URL
   PEOPLEFORCE_PROFILE   named profile from the config file
 
+Service accounts (Company API v4, separate key and commands):
+  peopleforce v4 --help                  uses PEOPLEFORCE_V4_API_KEY
+
 Discovery for agents:
   peopleforce commands --output json     entire command tree in one call
   peopleforce api ops                    all {{OPS}} API operations
   peopleforce api describe GET /employees
   peopleforce api call GET '/employees?page=2'   raw escape hatch`
 
+func (a *App) preRun(*cobra.Command, []string) error {
+	if err := a.validateOutputOptions(); err != nil {
+		return err
+	}
+	// Claim stdin for the key here, before any body reader can touch
+	// it, so `--api-key - --input -` is always the same usage error
+	// rather than whichever consumer happened to run first.
+	_, err := a.apiKeyFlag()
+	return err
+}
+
 // NewRoot builds the full command tree.
 func NewRoot() (*cobra.Command, *App) {
-	app := &App{Stdout: os.Stdout, Stderr: os.Stderr, Stdin: os.Stdin}
+	app := &App{Stdout: os.Stdout, Stderr: os.Stderr, Stdin: os.Stdin, api: &apiV3}
 
 	root := &cobra.Command{
 		Use:           "peopleforce",
@@ -345,16 +375,7 @@ func NewRoot() (*cobra.Command, *App) {
 		SilenceErrors: true,
 		// Fail on bad --output/--jq BEFORE any request is sent — a flag typo
 		// must never discard the response of an already-executed mutation.
-		PersistentPreRunE: func(cmd *cobra.Command, args []string) error {
-			if err := app.validateOutputOptions(); err != nil {
-				return err
-			}
-			// Claim stdin for the key here, before any body reader can touch
-			// it, so `--api-key - --input -` is always the same usage error
-			// rather than whichever consumer happened to run first.
-			_, err := app.apiKeyFlag()
-			return err
-		},
+		PersistentPreRunE: app.preRun,
 	}
 
 	pf := root.PersistentFlags()
@@ -371,11 +392,12 @@ func NewRoot() (*cobra.Command, *App) {
 	pf.IntVar(&app.maxRetries, "max-retries", 3, "max retries on 429/5xx (0 disables)")
 	pf.DurationVar(&app.timeout, "timeout", 30*time.Second, "HTTP timeout")
 
-	mountCurated(root, app)
-	root.AddCommand(newAPICommand(app))
-	root.AddCommand(newAuthCommand(app))
+	mountCurated(root, app, &apiV3)
+	root.AddCommand(newV4Command(app))
+	root.AddCommand(newAPICommand(app, &apiV3))
+	root.AddCommand(newAuthCommand(app, &apiV3))
 	root.AddCommand(newConfigCommand(app))
-	root.AddCommand(newCommandsCommand(app, root))
+	root.AddCommand(newCommandsCommand(app, root, "peopleforce"))
 	root.AddCommand(newSkillCommand(app))
 	root.AddCommand(newAgentsMDCommand(app))
 	root.AddCommand(newVersionCommand(app))
@@ -408,6 +430,13 @@ var groupShort = map[string]string{
 	"members":         "Team members",
 	"adjustments":     "Leave adjustments",
 	"policies":        "Leave policies",
+
+	"v4 people":     "People the service account can see",
+	"v4 leave":      "Leave requests and balances",
+	"v4 balances":   "Leave balances",
+	"v4 job-titles": "Job titles (positions in API v3)",
+	"v4 job-levels": "Job levels",
+	"v4 work-types": "Work types (employment types in API v3)",
 }
 
 // newGroup builds an intermediate command node. A group names no operation,
@@ -431,8 +460,9 @@ func newGroup(name, short string) *cobra.Command {
 	}
 }
 
-// mountCurated registers every curated registry op under its command path.
-func mountCurated(root *cobra.Command, app *App) {
+// mountCurated registers every curated op of one API version under its command
+// path, relative to root.
+func mountCurated(root *cobra.Command, app *App, api *apiVersion) {
 	nodes := map[string]*cobra.Command{}
 
 	ensureNode := func(pathParts []string) *cobra.Command {
@@ -442,7 +472,10 @@ func mountCurated(root *cobra.Command, app *App) {
 			node, ok := nodes[key]
 			if !ok {
 				name := pathParts[i]
-				short := groupShort[name]
+				short := groupShort[api.namespace+name]
+				if short == "" {
+					short = groupShort[name]
+				}
 				if short == "" {
 					short = "Operations on " + name
 				}
@@ -455,12 +488,12 @@ func mountCurated(root *cobra.Command, app *App) {
 		return parent
 	}
 
-	for i := range registry.Ops {
-		op := &registry.Ops[i]
+	for i := range api.ops.Ops {
+		op := &api.ops.Ops[i]
 		if op.Command == "" {
 			continue
 		}
-		parts := strings.Split(op.Command, " ")
+		parts := strings.Split(strings.TrimPrefix(op.Command, api.namespace), " ")
 		parent := ensureNode(parts[:len(parts)-1])
 		parent.AddCommand(newOpCommand(app, op, parts[len(parts)-1]))
 	}

@@ -1,0 +1,2940 @@
+{
+  "Meta": {
+    "spec_title": "PeopleForce API",
+    "spec_version": "v4",
+    "base_url": "https://app.peopleforce.io/api/v4",
+    "op_count": 74
+  },
+  "Ops": [
+    {
+      "method": "GET",
+      "path": "/compliance/compliance_case_documents",
+      "summary": "List all compliance case documents",
+      "description": "Returns a list of compliance case documents",
+      "query": [
+        {
+          "wire_name": "page",
+          "flag": "page",
+          "type": "integer",
+          "description": "Page offset to fetch."
+        },
+        {
+          "wire_name": "per_page",
+          "flag": "per-page",
+          "type": "integer",
+          "description": "Number of results to return per page."
+        },
+        {
+          "wire_name": "offset",
+          "flag": "offset",
+          "type": "integer",
+          "description": "Pad a number of results."
+        },
+        {
+          "wire_name": "employee_ids[]",
+          "flag": "employee-ids",
+          "type": "integer",
+          "repeatable": true,
+          "description": "Filter by employee IDs. Empty values are ignored."
+        },
+        {
+          "wire_name": "compliance_case_ids[]",
+          "flag": "compliance-case-ids",
+          "type": "integer",
+          "repeatable": true,
+          "description": "Filter by compliance case IDs. Empty values are ignored."
+        },
+        {
+          "wire_name": "statuses[]",
+          "flag": "statuses",
+          "type": "string",
+          "repeatable": true,
+          "enum": [
+            "unverified",
+            "verified",
+            "signed"
+          ],
+          "description": "Filter by compliance case document status. Allowed values: unverified, verified, signed. Empty values are ignored."
+        },
+        {
+          "wire_name": "pending_upload",
+          "flag": "pending-upload",
+          "type": "boolean",
+          "description": "Filter to only documents that require a file upload and don't have one yet"
+        }
+      ],
+      "body_kind": "none",
+      "envelope": "list",
+      "paginated": true
+    },
+    {
+      "method": "GET",
+      "path": "/compliance/compliance_case_documents/{id}",
+      "summary": "Get a compliance case document",
+      "description": "Returns a single compliance case document",
+      "path_params": [
+        "id"
+      ],
+      "body_kind": "none",
+      "envelope": "single"
+    },
+    {
+      "method": "PATCH",
+      "path": "/compliance/compliance_case_documents/{id}/attach",
+      "summary": "Attach a file to a compliance case document",
+      "description": "Attaches a file to a compliance case document",
+      "path_params": [
+        "id"
+      ],
+      "body": [
+        {
+          "name": "attachment",
+          "flag": "attachment",
+          "type": "string",
+          "required": true,
+          "description": "Base64-encoded file content (data URL)"
+        }
+      ],
+      "body_kind": "json",
+      "envelope": "single"
+    },
+    {
+      "method": "GET",
+      "path": "/compliance/compliance_cases",
+      "summary": "List all compliance cases",
+      "description": "Returns a list of compliance cases",
+      "query": [
+        {
+          "wire_name": "page",
+          "flag": "page",
+          "type": "integer",
+          "description": "Page offset to fetch."
+        },
+        {
+          "wire_name": "per_page",
+          "flag": "per-page",
+          "type": "integer",
+          "description": "Number of results to return per page."
+        },
+        {
+          "wire_name": "offset",
+          "flag": "offset",
+          "type": "integer",
+          "description": "Pad a number of results."
+        },
+        {
+          "wire_name": "employee_ids[]",
+          "flag": "employee-ids",
+          "type": "integer",
+          "repeatable": true,
+          "description": "Filter by employee IDs. Empty values are ignored."
+        },
+        {
+          "wire_name": "statuses[]",
+          "flag": "statuses",
+          "type": "string",
+          "repeatable": true,
+          "enum": [
+            "verification",
+            "pending",
+            "cancelled",
+            "completed"
+          ],
+          "description": "Filter by compliance case status. Allowed values: verification, pending, cancelled, completed. Empty values are ignored."
+        },
+        {
+          "wire_name": "document_statuses[]",
+          "flag": "document-statuses",
+          "type": "string",
+          "repeatable": true,
+          "enum": [
+            "unverified",
+            "verified",
+            "signed"
+          ],
+          "description": "Filter by compliance case document status. Allowed values: unverified, verified, signed. Empty values are ignored."
+        },
+        {
+          "wire_name": "document_pending_upload",
+          "flag": "document-pending-upload",
+          "type": "boolean",
+          "description": "Filter to only cases that have at least one document pending upload"
+        }
+      ],
+      "body_kind": "none",
+      "envelope": "list",
+      "paginated": true
+    },
+    {
+      "method": "GET",
+      "path": "/compliance/compliance_cases/{id}",
+      "summary": "Get a compliance case",
+      "description": "Returns a single compliance case",
+      "path_params": [
+        "id"
+      ],
+      "body_kind": "none",
+      "envelope": "single"
+    },
+    {
+      "command": "v4 departments list",
+      "method": "GET",
+      "path": "/departments",
+      "summary": "List all departments",
+      "description": "Returns a list of departments",
+      "query": [
+        {
+          "wire_name": "page",
+          "flag": "page",
+          "type": "integer",
+          "description": "Page number"
+        },
+        {
+          "wire_name": "per_page",
+          "flag": "per-page",
+          "type": "integer",
+          "description": "Results per page, default 50, documented maximum 100"
+        },
+        {
+          "wire_name": "offset",
+          "flag": "offset",
+          "type": "integer",
+          "description": "Skip this many results before the first page"
+        }
+      ],
+      "body_kind": "none",
+      "envelope": "list",
+      "paginated": true
+    },
+    {
+      "method": "POST",
+      "path": "/departments",
+      "summary": "Create a department",
+      "description": "Creates a new department",
+      "body": [
+        {
+          "name": "manager_id",
+          "flag": "manager-id",
+          "type": "integer",
+          "description": "Manager employee ID"
+        },
+        {
+          "name": "name",
+          "flag": "name",
+          "type": "string",
+          "required": true,
+          "description": "Department name"
+        },
+        {
+          "name": "parent_id",
+          "flag": "parent-id",
+          "type": "integer",
+          "description": "Parent department ID"
+        }
+      ],
+      "body_kind": "json",
+      "envelope": "single"
+    },
+    {
+      "method": "GET",
+      "path": "/departments/{id}",
+      "summary": "Get a department",
+      "description": "Returns a single department",
+      "path_params": [
+        "id"
+      ],
+      "body_kind": "none",
+      "envelope": "single"
+    },
+    {
+      "method": "PUT",
+      "path": "/departments/{id}",
+      "summary": "Update a department",
+      "description": "Updates a department",
+      "path_params": [
+        "id"
+      ],
+      "body": [
+        {
+          "name": "manager_id",
+          "flag": "manager-id",
+          "type": "integer",
+          "description": "Manager employee ID"
+        },
+        {
+          "name": "name",
+          "flag": "name",
+          "type": "string",
+          "required": true,
+          "description": "Department name"
+        },
+        {
+          "name": "parent_id",
+          "flag": "parent-id",
+          "type": "integer",
+          "description": "Parent department ID"
+        }
+      ],
+      "body_kind": "json",
+      "envelope": "single"
+    },
+    {
+      "method": "DELETE",
+      "path": "/departments/{id}",
+      "summary": "Delete a department",
+      "description": "Deletes a department",
+      "path_params": [
+        "id"
+      ],
+      "body_kind": "none",
+      "envelope": "bare",
+      "destructive": true
+    },
+    {
+      "command": "v4 divisions list",
+      "method": "GET",
+      "path": "/divisions",
+      "summary": "List all divisions",
+      "description": "Returns a list of divisions",
+      "query": [
+        {
+          "wire_name": "page",
+          "flag": "page",
+          "type": "integer",
+          "description": "Page number"
+        },
+        {
+          "wire_name": "per_page",
+          "flag": "per-page",
+          "type": "integer",
+          "description": "Results per page, default 50, documented maximum 100"
+        },
+        {
+          "wire_name": "offset",
+          "flag": "offset",
+          "type": "integer",
+          "description": "Skip this many results before the first page"
+        }
+      ],
+      "body_kind": "none",
+      "envelope": "list",
+      "paginated": true
+    },
+    {
+      "method": "POST",
+      "path": "/divisions",
+      "summary": "Create a division",
+      "description": "Creates a new division",
+      "body": [
+        {
+          "name": "name",
+          "flag": "name",
+          "type": "string",
+          "required": true,
+          "description": "Division name"
+        }
+      ],
+      "body_kind": "json",
+      "envelope": "single"
+    },
+    {
+      "method": "GET",
+      "path": "/divisions/{id}",
+      "summary": "Get a division",
+      "description": "Returns a single division",
+      "path_params": [
+        "id"
+      ],
+      "body_kind": "none",
+      "envelope": "single"
+    },
+    {
+      "method": "PUT",
+      "path": "/divisions/{id}",
+      "summary": "Update a division",
+      "description": "Updates a division",
+      "path_params": [
+        "id"
+      ],
+      "body": [
+        {
+          "name": "name",
+          "flag": "name",
+          "type": "string",
+          "required": true
+        }
+      ],
+      "body_kind": "json",
+      "envelope": "single"
+    },
+    {
+      "method": "DELETE",
+      "path": "/divisions/{id}",
+      "summary": "Delete a division",
+      "description": "Deletes a division",
+      "path_params": [
+        "id"
+      ],
+      "body_kind": "none",
+      "envelope": "bare",
+      "destructive": true
+    },
+    {
+      "method": "GET",
+      "path": "/document_folders/{id}/documents",
+      "summary": "List documents in a folder",
+      "description": "Lists documents across employees in one folder. `created_at` is the upload time and `updated_at` the last change, not an invoice date. Download file URLs before their expiry; list the documents again to obtain fresh URLs.",
+      "path_params": [
+        "id"
+      ],
+      "query": [
+        {
+          "wire_name": "page",
+          "flag": "page",
+          "type": "integer",
+          "description": "Page number"
+        },
+        {
+          "wire_name": "per_page",
+          "flag": "per-page",
+          "type": "integer",
+          "description": "Documents per page (maximum 100)"
+        },
+        {
+          "wire_name": "created_at[gt]",
+          "flag": "created-at-gt",
+          "type": "string",
+          "description": "created_at after an ISO 8601 timestamp with timezone"
+        },
+        {
+          "wire_name": "created_at[gte]",
+          "flag": "created-at-gte",
+          "type": "string",
+          "description": "created_at on or after an ISO 8601 timestamp with timezone"
+        },
+        {
+          "wire_name": "created_at[lt]",
+          "flag": "created-at-lt",
+          "type": "string",
+          "description": "created_at before an ISO 8601 timestamp with timezone"
+        },
+        {
+          "wire_name": "created_at[lte]",
+          "flag": "created-at-lte",
+          "type": "string",
+          "description": "created_at on or before an ISO 8601 timestamp with timezone"
+        },
+        {
+          "wire_name": "updated_at[gt]",
+          "flag": "updated-at-gt",
+          "type": "string",
+          "description": "updated_at after an ISO 8601 timestamp with timezone"
+        },
+        {
+          "wire_name": "updated_at[gte]",
+          "flag": "updated-at-gte",
+          "type": "string",
+          "description": "updated_at on or after an ISO 8601 timestamp with timezone"
+        },
+        {
+          "wire_name": "updated_at[lt]",
+          "flag": "updated-at-lt",
+          "type": "string",
+          "description": "updated_at before an ISO 8601 timestamp with timezone"
+        },
+        {
+          "wire_name": "updated_at[lte]",
+          "flag": "updated-at-lte",
+          "type": "string",
+          "description": "updated_at on or before an ISO 8601 timestamp with timezone"
+        }
+      ],
+      "body_kind": "none",
+      "envelope": "list",
+      "paginated": true
+    },
+    {
+      "command": "v4 job-levels list",
+      "method": "GET",
+      "path": "/job_levels",
+      "summary": "List all job levels",
+      "description": "Returns a list of job levels",
+      "query": [
+        {
+          "wire_name": "page",
+          "flag": "page",
+          "type": "integer",
+          "description": "Page number"
+        },
+        {
+          "wire_name": "per_page",
+          "flag": "per-page",
+          "type": "integer",
+          "description": "Results per page, default 50, documented maximum 100"
+        },
+        {
+          "wire_name": "offset",
+          "flag": "offset",
+          "type": "integer",
+          "description": "Skip this many results before the first page"
+        }
+      ],
+      "body_kind": "none",
+      "envelope": "list",
+      "paginated": true
+    },
+    {
+      "method": "POST",
+      "path": "/job_levels",
+      "summary": "Create a job level",
+      "description": "Create a job level",
+      "body": [
+        {
+          "name": "name",
+          "flag": "name",
+          "type": "string",
+          "required": true,
+          "description": "Job level name"
+        }
+      ],
+      "body_kind": "json",
+      "envelope": "single"
+    },
+    {
+      "method": "PUT",
+      "path": "/job_levels/{id}",
+      "summary": "Update a job level",
+      "description": "Update a job level",
+      "path_params": [
+        "id"
+      ],
+      "body": [
+        {
+          "name": "name",
+          "flag": "name",
+          "type": "string",
+          "required": true,
+          "description": "Job level name"
+        }
+      ],
+      "body_kind": "json",
+      "envelope": "single"
+    },
+    {
+      "method": "DELETE",
+      "path": "/job_levels/{id}",
+      "summary": "Delete a job level",
+      "description": "Delete a job level",
+      "path_params": [
+        "id"
+      ],
+      "body_kind": "none",
+      "envelope": "bare",
+      "destructive": true
+    },
+    {
+      "command": "v4 job-titles list",
+      "method": "GET",
+      "path": "/job_titles",
+      "summary": "List all job titles",
+      "description": "The positions of API v3, with the same IDs.",
+      "query": [
+        {
+          "wire_name": "page",
+          "flag": "page",
+          "type": "integer",
+          "description": "Page number"
+        },
+        {
+          "wire_name": "per_page",
+          "flag": "per-page",
+          "type": "integer",
+          "description": "Results per page, default 50, documented maximum 100"
+        },
+        {
+          "wire_name": "offset",
+          "flag": "offset",
+          "type": "integer",
+          "description": "Skip this many results before the first page"
+        }
+      ],
+      "body_kind": "none",
+      "envelope": "list",
+      "paginated": true
+    },
+    {
+      "method": "POST",
+      "path": "/job_titles",
+      "summary": "Create a job title",
+      "description": "Create a new job title",
+      "body": [
+        {
+          "name": "name",
+          "flag": "name",
+          "type": "string",
+          "required": true,
+          "description": "Name of the job title"
+        }
+      ],
+      "body_kind": "json",
+      "envelope": "single"
+    },
+    {
+      "method": "PUT",
+      "path": "/job_titles/{id}",
+      "summary": "Update a job title",
+      "description": "Update a job title",
+      "path_params": [
+        "id"
+      ],
+      "body": [
+        {
+          "name": "name",
+          "flag": "name",
+          "type": "string",
+          "required": true,
+          "description": "Name of the job title"
+        }
+      ],
+      "body_kind": "json",
+      "envelope": "single"
+    },
+    {
+      "method": "DELETE",
+      "path": "/job_titles/{id}",
+      "summary": "Delete a job title",
+      "description": "Delete a job title",
+      "path_params": [
+        "id"
+      ],
+      "body_kind": "none",
+      "envelope": "bare",
+      "destructive": true
+    },
+    {
+      "command": "v4 leave balances list",
+      "method": "GET",
+      "path": "/leave_balances",
+      "summary": "List all leave balances",
+      "description": "Covers every person the service account can see. Needs the Time off\npermission on a role of the key; without it the API answers 403.",
+      "query": [
+        {
+          "wire_name": "page",
+          "flag": "page",
+          "type": "integer",
+          "description": "Page number"
+        },
+        {
+          "wire_name": "per_page",
+          "flag": "per-page",
+          "type": "integer",
+          "description": "Results per page, default and documented maximum 100"
+        },
+        {
+          "wire_name": "offset",
+          "flag": "offset",
+          "type": "integer",
+          "description": "Skip this many results before the first page"
+        },
+        {
+          "wire_name": "employee_ids[]",
+          "flag": "employee-ids",
+          "type": "integer",
+          "repeatable": true,
+          "description": "Filter by employee IDs. e.g., employee_ids[]=1\u0026employee_ids[]=2"
+        },
+        {
+          "wire_name": "leave_type_ids[]",
+          "flag": "leave-type-ids",
+          "type": "integer",
+          "repeatable": true,
+          "description": "Filter by leave type IDs. e.g., leave_type_ids[]=1\u0026leave_type_ids[]=2"
+        }
+      ],
+      "body_kind": "none",
+      "envelope": "list",
+      "paginated": true,
+      "examples": [
+        "peopleforce v4 leave balances list --employee-ids 123"
+      ]
+    },
+    {
+      "command": "v4 leave requests list",
+      "method": "GET",
+      "path": "/leave_requests",
+      "summary": "List all leave requests",
+      "description": "Covers every person the service account can see. Needs the Time off\npermission on a role of the key; without it the API answers 403.",
+      "query": [
+        {
+          "wire_name": "page",
+          "flag": "page",
+          "type": "integer",
+          "description": "Page number"
+        },
+        {
+          "wire_name": "per_page",
+          "flag": "per-page",
+          "type": "integer",
+          "description": "Results per page, default and documented maximum 100"
+        },
+        {
+          "wire_name": "offset",
+          "flag": "offset",
+          "type": "integer",
+          "description": "Skip this many results before the first page"
+        },
+        {
+          "wire_name": "employee_ids[]",
+          "flag": "employee-ids",
+          "type": "integer",
+          "repeatable": true,
+          "description": "Filter by employee IDs. e.g., employee_ids[]=1\u0026employee_ids[]=2"
+        },
+        {
+          "wire_name": "states[]",
+          "flag": "states",
+          "type": "string",
+          "repeatable": true,
+          "enum": [
+            "pending",
+            "approved",
+            "rejected",
+            "withdrawn"
+          ],
+          "description": "Filter by state. Allowed values: pending, approved, rejected, withdrawn"
+        },
+        {
+          "wire_name": "starts_on",
+          "flag": "starts-on",
+          "type": "string",
+          "description": "Filter leave request starting on or after this date (YYYY-MM-DD)"
+        },
+        {
+          "wire_name": "ends_on",
+          "flag": "ends-on",
+          "type": "string",
+          "description": "Filter leave request ending on or after this date (YYYY-MM-DD)"
+        },
+        {
+          "wire_name": "created_at[gt]",
+          "flag": "created-at-gt",
+          "type": "string",
+          "description": "created_at after an ISO 8601 timestamp with timezone"
+        },
+        {
+          "wire_name": "created_at[gte]",
+          "flag": "created-at-gte",
+          "type": "string",
+          "description": "created_at on or after an ISO 8601 timestamp with timezone"
+        },
+        {
+          "wire_name": "created_at[lt]",
+          "flag": "created-at-lt",
+          "type": "string",
+          "description": "created_at before an ISO 8601 timestamp with timezone"
+        },
+        {
+          "wire_name": "created_at[lte]",
+          "flag": "created-at-lte",
+          "type": "string",
+          "description": "created_at on or before an ISO 8601 timestamp with timezone"
+        },
+        {
+          "wire_name": "updated_at[gt]",
+          "flag": "updated-at-gt",
+          "type": "string",
+          "description": "updated_at after an ISO 8601 timestamp with timezone"
+        },
+        {
+          "wire_name": "updated_at[gte]",
+          "flag": "updated-at-gte",
+          "type": "string",
+          "description": "updated_at on or after an ISO 8601 timestamp with timezone"
+        },
+        {
+          "wire_name": "updated_at[lt]",
+          "flag": "updated-at-lt",
+          "type": "string",
+          "description": "updated_at before an ISO 8601 timestamp with timezone"
+        },
+        {
+          "wire_name": "updated_at[lte]",
+          "flag": "updated-at-lte",
+          "type": "string",
+          "description": "updated_at on or before an ISO 8601 timestamp with timezone"
+        }
+      ],
+      "body_kind": "none",
+      "envelope": "list",
+      "paginated": true,
+      "examples": [
+        "peopleforce v4 leave requests list --states pending --states approved --starts-on 2026-12-01"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/legal_entities",
+      "summary": "List all legal entities",
+      "description": "Returns a list of legal entities",
+      "query": [
+        {
+          "wire_name": "page",
+          "flag": "page",
+          "type": "integer",
+          "description": "Page offset to fetch."
+        },
+        {
+          "wire_name": "per_page",
+          "flag": "per-page",
+          "type": "integer",
+          "description": "Number of results to return per page."
+        },
+        {
+          "wire_name": "offset",
+          "flag": "offset",
+          "type": "integer",
+          "description": "Pad a number of results."
+        }
+      ],
+      "body_kind": "none",
+      "envelope": "list",
+      "paginated": true
+    },
+    {
+      "method": "POST",
+      "path": "/legal_entities",
+      "summary": "Create a legal entity",
+      "description": "Creates a legal entity. Requires the Manage legal entities permission.",
+      "body": [
+        {
+          "name": "address",
+          "flag": "address",
+          "type": "string",
+          "description": "First line of the address. Send null or an empty string to clear it."
+        },
+        {
+          "name": "address_line2",
+          "flag": "address-line2",
+          "type": "string",
+          "description": "Second line of the address. Send null or an empty string to clear it."
+        },
+        {
+          "name": "business_registration_number",
+          "flag": "business-registration-number",
+          "type": "string",
+          "description": "Company registration number. Send null or an empty string to clear it."
+        },
+        {
+          "name": "city",
+          "flag": "city",
+          "type": "string",
+          "description": "City of the address. Send null or an empty string to clear it."
+        },
+        {
+          "name": "country_code",
+          "flag": "country-code",
+          "type": "string",
+          "description": "ISO 3166-1 alpha-2 country code of the legal entity, excluding RU and BY. Send null or an empty string to clear it."
+        },
+        {
+          "name": "email",
+          "flag": "email",
+          "type": "string",
+          "description": "Contact email of the legal entity. Send null or an empty string to clear it."
+        },
+        {
+          "name": "legal_name",
+          "flag": "legal-name",
+          "type": "string",
+          "description": "Full registered name of the company. Send null or an empty string to clear it."
+        },
+        {
+          "name": "name",
+          "flag": "name",
+          "type": "string",
+          "required": true,
+          "description": "Legal entity name"
+        },
+        {
+          "name": "postal_code",
+          "flag": "postal-code",
+          "type": "string",
+          "description": "Postal code of the address. Send null or an empty string to clear it."
+        },
+        {
+          "name": "region",
+          "flag": "region",
+          "type": "string",
+          "description": "Region, state or province of the address. Send null or an empty string to clear it."
+        },
+        {
+          "name": "registration_city",
+          "flag": "registration-city",
+          "type": "string",
+          "description": "City of registration, used in Ukrainian compliance documents. Send null or an empty string to clear it."
+        },
+        {
+          "name": "tax_id",
+          "flag": "tax-id",
+          "type": "string",
+          "description": "Tax identification number. Send null or an empty string to clear it."
+        },
+        {
+          "name": "vat_number",
+          "flag": "vat-number",
+          "type": "string",
+          "description": "VAT number. Send null or an empty string to clear it."
+        },
+        {
+          "name": "vat_registered",
+          "flag": "vat-registered",
+          "type": "boolean",
+          "description": "Whether the legal entity is registered for VAT"
+        }
+      ],
+      "body_kind": "json",
+      "envelope": "single"
+    },
+    {
+      "method": "GET",
+      "path": "/legal_entities/{id}",
+      "summary": "Get a legal entity",
+      "description": "Returns a single legal entity",
+      "path_params": [
+        "id"
+      ],
+      "body_kind": "none",
+      "envelope": "single"
+    },
+    {
+      "method": "PATCH",
+      "path": "/legal_entities/{id}",
+      "summary": "Update a legal entity",
+      "description": "Updates the supplied fields of a legal entity. Requires the Manage legal entities permission. A country change removes any previous military accounting setup.",
+      "path_params": [
+        "id"
+      ],
+      "body": [
+        {
+          "name": "address",
+          "flag": "address",
+          "type": "string",
+          "description": "First line of the address. Send null or an empty string to clear it."
+        },
+        {
+          "name": "address_line2",
+          "flag": "address-line2",
+          "type": "string",
+          "description": "Second line of the address. Send null or an empty string to clear it."
+        },
+        {
+          "name": "business_registration_number",
+          "flag": "business-registration-number",
+          "type": "string",
+          "description": "Company registration number. Send null or an empty string to clear it."
+        },
+        {
+          "name": "city",
+          "flag": "city",
+          "type": "string",
+          "description": "City of the address. Send null or an empty string to clear it."
+        },
+        {
+          "name": "country_code",
+          "flag": "country-code",
+          "type": "string",
+          "description": "ISO 3166-1 alpha-2 country code of the legal entity, excluding RU and BY. Send null or an empty string to clear it."
+        },
+        {
+          "name": "email",
+          "flag": "email",
+          "type": "string",
+          "description": "Contact email of the legal entity. Send null or an empty string to clear it."
+        },
+        {
+          "name": "legal_name",
+          "flag": "legal-name",
+          "type": "string",
+          "description": "Full registered name of the company. Send null or an empty string to clear it."
+        },
+        {
+          "name": "name",
+          "flag": "name",
+          "type": "string",
+          "description": "Legal entity name"
+        },
+        {
+          "name": "postal_code",
+          "flag": "postal-code",
+          "type": "string",
+          "description": "Postal code of the address. Send null or an empty string to clear it."
+        },
+        {
+          "name": "region",
+          "flag": "region",
+          "type": "string",
+          "description": "Region, state or province of the address. Send null or an empty string to clear it."
+        },
+        {
+          "name": "registration_city",
+          "flag": "registration-city",
+          "type": "string",
+          "description": "City of registration, used in Ukrainian compliance documents. Send null or an empty string to clear it."
+        },
+        {
+          "name": "tax_id",
+          "flag": "tax-id",
+          "type": "string",
+          "description": "Tax identification number. Send null or an empty string to clear it."
+        },
+        {
+          "name": "vat_number",
+          "flag": "vat-number",
+          "type": "string",
+          "description": "VAT number. Send null or an empty string to clear it."
+        },
+        {
+          "name": "vat_registered",
+          "flag": "vat-registered",
+          "type": "boolean",
+          "description": "Whether the legal entity is registered for VAT"
+        }
+      ],
+      "body_kind": "json",
+      "envelope": "single"
+    },
+    {
+      "method": "DELETE",
+      "path": "/legal_entities/{id}",
+      "summary": "Delete a legal entity",
+      "description": "Deletes a non-default legal entity while preserving employee assignments. Requires the Manage legal entities permission.",
+      "path_params": [
+        "id"
+      ],
+      "body_kind": "none",
+      "envelope": "none",
+      "destructive": true
+    },
+    {
+      "command": "v4 locations list",
+      "method": "GET",
+      "path": "/locations",
+      "summary": "List all locations",
+      "description": "List all locations",
+      "query": [
+        {
+          "wire_name": "page",
+          "flag": "page",
+          "type": "integer",
+          "description": "Page number"
+        },
+        {
+          "wire_name": "per_page",
+          "flag": "per-page",
+          "type": "integer",
+          "description": "Results per page, default 50, documented maximum 100"
+        },
+        {
+          "wire_name": "offset",
+          "flag": "offset",
+          "type": "integer",
+          "description": "Skip this many results before the first page"
+        }
+      ],
+      "body_kind": "none",
+      "envelope": "list",
+      "paginated": true
+    },
+    {
+      "method": "POST",
+      "path": "/locations",
+      "summary": "Create a location",
+      "description": "Create a new location",
+      "body": [
+        {
+          "name": "name",
+          "flag": "name",
+          "type": "string",
+          "required": true,
+          "description": "Name of the location"
+        },
+        {
+          "name": "time_zone",
+          "flag": "time-zone",
+          "type": "string",
+          "description": "Time zone of the location"
+        }
+      ],
+      "body_kind": "json",
+      "envelope": "single"
+    },
+    {
+      "method": "PUT",
+      "path": "/locations/{id}",
+      "summary": "Update a location",
+      "description": "Update a location",
+      "path_params": [
+        "id"
+      ],
+      "body": [
+        {
+          "name": "name",
+          "flag": "name",
+          "type": "string",
+          "required": true,
+          "description": "Name of the location"
+        },
+        {
+          "name": "time_zone",
+          "flag": "time-zone",
+          "type": "string",
+          "description": "Time zone of the location"
+        }
+      ],
+      "body_kind": "json",
+      "envelope": "single"
+    },
+    {
+      "method": "DELETE",
+      "path": "/locations/{id}",
+      "summary": "Delete a location",
+      "description": "Delete a location",
+      "path_params": [
+        "id"
+      ],
+      "body_kind": "none",
+      "envelope": "bare",
+      "destructive": true
+    },
+    {
+      "command": "v4 people list",
+      "method": "GET",
+      "path": "/people",
+      "summary": "List all people",
+      "description": "Returns a list of people",
+      "query": [
+        {
+          "wire_name": "page",
+          "flag": "page",
+          "type": "integer",
+          "description": "Page number"
+        },
+        {
+          "wire_name": "per_page",
+          "flag": "per-page",
+          "type": "integer",
+          "description": "Results per page, default 50, documented maximum 100"
+        },
+        {
+          "wire_name": "offset",
+          "flag": "offset",
+          "type": "integer",
+          "description": "Skip this many results before the first page"
+        },
+        {
+          "wire_name": "ids[]",
+          "flag": "ids",
+          "type": "integer",
+          "repeatable": true,
+          "description": "Filter by person IDs. e.g., ids[]=1\u0026ids[]=2"
+        },
+        {
+          "wire_name": "emails[]",
+          "flag": "emails",
+          "type": "string",
+          "repeatable": true,
+          "description": "Filter by email addresses. e.g., emails[]=a@b.com\u0026emails[]=c@d.com"
+        },
+        {
+          "wire_name": "person_numbers[]",
+          "flag": "person-numbers",
+          "type": "string",
+          "repeatable": true,
+          "description": "Filter by person numbers. e.g., person_numbers[]=P001\u0026person_numbers[]=P002"
+        },
+        {
+          "wire_name": "manager_id",
+          "flag": "manager-id",
+          "type": "integer",
+          "description": "Filter by manager ID"
+        },
+        {
+          "wire_name": "legal_entity_id",
+          "flag": "legal-entity-id",
+          "type": "integer",
+          "description": "Filter by legal entity ID for people whose Legal entity the service account can view"
+        },
+        {
+          "wire_name": "status",
+          "flag": "status",
+          "type": "string",
+          "enum": [
+            "active",
+            "employed",
+            "terminated",
+            "hired",
+            "probation",
+            "all"
+          ],
+          "description": "Filter by status, default all (v3 lists only active people)"
+        },
+        {
+          "wire_name": "hired_on[gt]",
+          "flag": "hired-on-gt",
+          "type": "string",
+          "description": "hired_on after a date (YYYY-MM-DD)"
+        },
+        {
+          "wire_name": "hired_on[gte]",
+          "flag": "hired-on-gte",
+          "type": "string",
+          "description": "hired_on on or after a date (YYYY-MM-DD)"
+        },
+        {
+          "wire_name": "hired_on[lt]",
+          "flag": "hired-on-lt",
+          "type": "string",
+          "description": "hired_on before a date (YYYY-MM-DD)"
+        },
+        {
+          "wire_name": "hired_on[lte]",
+          "flag": "hired-on-lte",
+          "type": "string",
+          "description": "hired_on on or before a date (YYYY-MM-DD)"
+        },
+        {
+          "wire_name": "created_at[gt]",
+          "flag": "created-at-gt",
+          "type": "string",
+          "description": "created_at after an ISO 8601 date or timestamp"
+        },
+        {
+          "wire_name": "created_at[gte]",
+          "flag": "created-at-gte",
+          "type": "string",
+          "description": "created_at on or after an ISO 8601 date or timestamp"
+        },
+        {
+          "wire_name": "created_at[lt]",
+          "flag": "created-at-lt",
+          "type": "string",
+          "description": "created_at before an ISO 8601 date or timestamp"
+        },
+        {
+          "wire_name": "created_at[lte]",
+          "flag": "created-at-lte",
+          "type": "string",
+          "description": "created_at on or before an ISO 8601 date or timestamp"
+        }
+      ],
+      "body_kind": "none",
+      "envelope": "list",
+      "paginated": true,
+      "examples": [
+        "peopleforce v4 people list --status active --per-page 100 --all",
+        "peopleforce v4 people list --ids 12 --ids 14 --fields id,email,hired_on",
+        "peopleforce v4 people list --created-at-gte 2026-01-01T00:00:00Z"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/people",
+      "summary": "Create a person",
+      "description": "Create a person",
+      "body": [
+        {
+          "name": "date_of_birth",
+          "flag": "date-of-birth",
+          "type": "string",
+          "description": "Date of birth"
+        },
+        {
+          "name": "email",
+          "flag": "email",
+          "type": "string",
+          "description": "Work email address"
+        },
+        {
+          "name": "first_name",
+          "flag": "first-name",
+          "type": "string",
+          "required": true,
+          "description": "First name"
+        },
+        {
+          "name": "gender",
+          "flag": "gender",
+          "type": "string",
+          "description": "Gender"
+        },
+        {
+          "name": "hired_on",
+          "flag": "hired-on",
+          "type": "string",
+          "description": "Hired on date"
+        },
+        {
+          "name": "last_name",
+          "flag": "last-name",
+          "type": "string",
+          "required": true,
+          "description": "Last name"
+        },
+        {
+          "name": "middle_name",
+          "flag": "middle-name",
+          "type": "string",
+          "description": "Middle name"
+        },
+        {
+          "name": "mobile_number",
+          "flag": "mobile-number",
+          "type": "string",
+          "description": "Personal mobile number"
+        },
+        {
+          "name": "person_number",
+          "flag": "person-number",
+          "type": "string",
+          "description": "Person number, returned as employee_number"
+        },
+        {
+          "name": "personal_email",
+          "flag": "personal-email",
+          "type": "string",
+          "description": "Personal email address"
+        },
+        {
+          "name": "work_phone_number",
+          "flag": "work-phone-number",
+          "type": "string",
+          "description": "Work phone number"
+        }
+      ],
+      "body_kind": "json",
+      "envelope": "single"
+    },
+    {
+      "command": "v4 people anniversaries",
+      "method": "GET",
+      "path": "/people/anniversaries",
+      "summary": "List work anniversaries",
+      "description": "Returns a list of work anniversaries for people",
+      "query": [
+        {
+          "wire_name": "page",
+          "flag": "page",
+          "type": "integer",
+          "description": "Page number"
+        },
+        {
+          "wire_name": "per_page",
+          "flag": "per-page",
+          "type": "integer",
+          "description": "Results per page, default 50, documented maximum 100"
+        },
+        {
+          "wire_name": "offset",
+          "flag": "offset",
+          "type": "integer",
+          "description": "Skip this many results before the first page"
+        },
+        {
+          "wire_name": "date[gte]",
+          "flag": "date-gte",
+          "type": "string",
+          "description": "Filter work anniversaries occurring on or after this date (YYYY-MM-DD). Defaults to today."
+        },
+        {
+          "wire_name": "date[lte]",
+          "flag": "date-lte",
+          "type": "string",
+          "description": "Filter work anniversaries occurring on or before this date (YYYY-MM-DD). Defaults to 30 days from today."
+        }
+      ],
+      "body_kind": "none",
+      "envelope": "list",
+      "paginated": true
+    },
+    {
+      "command": "v4 people birthdays",
+      "method": "GET",
+      "path": "/people/birthdays",
+      "summary": "List birthdays",
+      "description": "Returns a list of birthdays for people",
+      "query": [
+        {
+          "wire_name": "page",
+          "flag": "page",
+          "type": "integer",
+          "description": "Page number"
+        },
+        {
+          "wire_name": "per_page",
+          "flag": "per-page",
+          "type": "integer",
+          "description": "Results per page, default 50, documented maximum 100"
+        },
+        {
+          "wire_name": "offset",
+          "flag": "offset",
+          "type": "integer",
+          "description": "Skip this many results before the first page"
+        },
+        {
+          "wire_name": "date[gte]",
+          "flag": "date-gte",
+          "type": "string",
+          "description": "Filter birthdays occurring on or after this date (YYYY-MM-DD). Defaults to today."
+        },
+        {
+          "wire_name": "date[lte]",
+          "flag": "date-lte",
+          "type": "string",
+          "description": "Filter birthdays occurring on or before this date (YYYY-MM-DD). Defaults to 30 days from today."
+        }
+      ],
+      "body_kind": "none",
+      "envelope": "list",
+      "paginated": true
+    },
+    {
+      "command": "v4 people terminated",
+      "method": "GET",
+      "path": "/people/terminated",
+      "summary": "List all terminated people",
+      "description": "Returns a list of terminated people",
+      "query": [
+        {
+          "wire_name": "page",
+          "flag": "page",
+          "type": "integer",
+          "description": "Page number"
+        },
+        {
+          "wire_name": "per_page",
+          "flag": "per-page",
+          "type": "integer",
+          "description": "Results per page, default 50, documented maximum 100"
+        },
+        {
+          "wire_name": "offset",
+          "flag": "offset",
+          "type": "integer",
+          "description": "Skip this many results before the first page"
+        },
+        {
+          "wire_name": "terminated_on[gt]",
+          "flag": "terminated-on-gt",
+          "type": "string",
+          "description": "terminated_on after a date (YYYY-MM-DD)"
+        },
+        {
+          "wire_name": "terminated_on[gte]",
+          "flag": "terminated-on-gte",
+          "type": "string",
+          "description": "terminated_on on or after a date (YYYY-MM-DD)"
+        },
+        {
+          "wire_name": "terminated_on[lt]",
+          "flag": "terminated-on-lt",
+          "type": "string",
+          "description": "terminated_on before a date (YYYY-MM-DD)"
+        },
+        {
+          "wire_name": "terminated_on[lte]",
+          "flag": "terminated-on-lte",
+          "type": "string",
+          "description": "terminated_on on or before a date (YYYY-MM-DD)"
+        }
+      ],
+      "body_kind": "none",
+      "envelope": "list",
+      "paginated": true
+    },
+    {
+      "command": "v4 people get",
+      "method": "GET",
+      "path": "/people/{id}",
+      "summary": "Get a person",
+      "description": "Includes custom fields under \"fields\", which v4 people list omits. A\nfield the key's roles do not grant is absent from the answer, not null;\n--jq prints both as null, --fields warns about an absent one.",
+      "path_params": [
+        "id"
+      ],
+      "query": [
+        {
+          "wire_name": "include_historical_values",
+          "flag": "include-historical-values",
+          "type": "boolean",
+          "description": "Add effective_on and historical_values to historical custom fields"
+        }
+      ],
+      "body_kind": "none",
+      "envelope": "single",
+      "examples": [
+        "peopleforce v4 people get 123"
+      ]
+    },
+    {
+      "method": "PUT",
+      "path": "/people/{id}",
+      "summary": "Update a person",
+      "description": "Update a person",
+      "path_params": [
+        "id"
+      ],
+      "body": [
+        {
+          "name": "date_of_birth",
+          "flag": "date-of-birth",
+          "type": "string",
+          "description": "Date of birth"
+        },
+        {
+          "name": "email",
+          "flag": "email",
+          "type": "string",
+          "description": "Work email address"
+        },
+        {
+          "name": "first_name",
+          "flag": "first-name",
+          "type": "string",
+          "description": "First name"
+        },
+        {
+          "name": "gender",
+          "flag": "gender",
+          "type": "string",
+          "description": "Gender"
+        },
+        {
+          "name": "hired_on",
+          "flag": "hired-on",
+          "type": "string",
+          "description": "Hired on date"
+        },
+        {
+          "name": "last_name",
+          "flag": "last-name",
+          "type": "string",
+          "description": "Last name"
+        },
+        {
+          "name": "middle_name",
+          "flag": "middle-name",
+          "type": "string",
+          "description": "Middle name"
+        },
+        {
+          "name": "mobile_number",
+          "flag": "mobile-number",
+          "type": "string",
+          "description": "Personal mobile number"
+        },
+        {
+          "name": "person_number",
+          "flag": "person-number",
+          "type": "string",
+          "description": "Person number, returned as employee_number"
+        },
+        {
+          "name": "personal_email",
+          "flag": "personal-email",
+          "type": "string",
+          "description": "Personal email address"
+        },
+        {
+          "name": "work_phone_number",
+          "flag": "work-phone-number",
+          "type": "string",
+          "description": "Work phone number"
+        }
+      ],
+      "body_kind": "json",
+      "envelope": "single"
+    },
+    {
+      "method": "POST",
+      "path": "/people/{id}/activate",
+      "summary": "Activate a person",
+      "description": "Activate a person",
+      "path_params": [
+        "id"
+      ],
+      "body_kind": "none",
+      "envelope": "single"
+    },
+    {
+      "command": "v4 people assets",
+      "method": "GET",
+      "path": "/people/{id}/assets",
+      "summary": "List a person's assets",
+      "description": "Returns a list of person assets",
+      "path_params": [
+        "id"
+      ],
+      "body_kind": "none",
+      "envelope": "single"
+    },
+    {
+      "method": "PUT",
+      "path": "/people/{id}/avatar",
+      "summary": "Update a person's avatar",
+      "description": "Update a person's avatar",
+      "path_params": [
+        "id"
+      ],
+      "body": [
+        {
+          "name": "avatar",
+          "flag": "avatar",
+          "type": "string",
+          "required": true,
+          "description": "Base64 encoded avatar image (data URL)"
+        }
+      ],
+      "body_kind": "json",
+      "envelope": "single"
+    },
+    {
+      "method": "POST",
+      "path": "/people/{id}/terminate",
+      "summary": "Terminate a person",
+      "description": "Terminate a person",
+      "path_params": [
+        "id"
+      ],
+      "body": [
+        {
+          "name": "comment",
+          "flag": "comment",
+          "type": "string"
+        },
+        {
+          "name": "effective_from",
+          "flag": "effective-from",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "eligible_for_rehire",
+          "flag": "eligible-for-rehire",
+          "type": "boolean",
+          "required": true
+        },
+        {
+          "name": "offboarding_workflow_id",
+          "flag": "offboarding-workflow-id",
+          "type": "integer"
+        },
+        {
+          "name": "termination_reason_id",
+          "flag": "termination-reason-id",
+          "type": "integer",
+          "required": true
+        },
+        {
+          "name": "termination_type_id",
+          "flag": "termination-type-id",
+          "type": "integer",
+          "required": true
+        }
+      ],
+      "body_kind": "json",
+      "envelope": "single",
+      "destructive": true
+    },
+    {
+      "method": "GET",
+      "path": "/people/{person_id}/compensation/salaries",
+      "summary": "List all person salaries",
+      "description": "Returns a list of salary records for a person",
+      "path_params": [
+        "person_id"
+      ],
+      "body_kind": "none",
+      "envelope": "single"
+    },
+    {
+      "method": "GET",
+      "path": "/people/{person_id}/compensation/salaries/{id}",
+      "summary": "Get a person salary",
+      "description": "Returns a single salary record",
+      "path_params": [
+        "person_id",
+        "id"
+      ],
+      "body_kind": "none",
+      "envelope": "single"
+    },
+    {
+      "method": "PUT",
+      "path": "/people/{person_id}/compensation/salaries/{id}",
+      "summary": "Update a person salary",
+      "description": "Update a person salary record",
+      "path_params": [
+        "person_id",
+        "id"
+      ],
+      "body": [
+        {
+          "name": "amount",
+          "flag": "amount",
+          "type": "number",
+          "description": "Salary amount"
+        },
+        {
+          "name": "comment",
+          "flag": "comment",
+          "type": "string",
+          "description": "A comment about the salary record"
+        },
+        {
+          "name": "compensation_component_id",
+          "flag": "compensation-component-id",
+          "type": "integer",
+          "description": "ID of the salary's base compensation component, for companies on compensation components. It cannot change once the salary is saved, so a different ID returns 422"
+        },
+        {
+          "name": "currency_code",
+          "flag": "currency-code",
+          "type": "string",
+          "description": "Currency code"
+        },
+        {
+          "name": "custom_fields",
+          "flag": "custom-fields",
+          "type": "object",
+          "description": "A hash of custom field values, keyed by internal name"
+        },
+        {
+          "name": "effective_on",
+          "flag": "effective-on",
+          "type": "string",
+          "description": "Date the salary becomes effective"
+        },
+        {
+          "name": "overtime",
+          "flag": "overtime",
+          "type": "boolean",
+          "description": "Is the person eligible for overtime? Rejected with 422 for companies on compensation components"
+        },
+        {
+          "name": "pay_schedule_id",
+          "flag": "pay-schedule-id",
+          "type": "integer",
+          "description": "ID of the associated pay schedule. Rejected with 422 for companies on compensation components"
+        },
+        {
+          "name": "per",
+          "flag": "per",
+          "type": "string",
+          "description": "Pay period. On companies using compensation components it comes from the compensation component, and any value other than the salary's own returns 422"
+        }
+      ],
+      "body_kind": "json",
+      "envelope": "single"
+    },
+    {
+      "method": "DELETE",
+      "path": "/people/{person_id}/compensation/salaries/{id}",
+      "summary": "Delete a person salary",
+      "description": "Delete a person salary record",
+      "path_params": [
+        "person_id",
+        "id"
+      ],
+      "body_kind": "none",
+      "envelope": "none",
+      "destructive": true
+    },
+    {
+      "command": "v4 people lifecycles",
+      "method": "GET",
+      "path": "/people/{person_id}/lifecycles",
+      "summary": "List person lifecycle records",
+      "description": "Returns a list of lifecycle records for a person",
+      "path_params": [
+        "person_id"
+      ],
+      "body_kind": "none",
+      "envelope": "single"
+    },
+    {
+      "method": "GET",
+      "path": "/people/{person_id}/positions",
+      "summary": "List a person's positions",
+      "description": "Returns a person's positions, newest first. Needs View on a Position column. Without the history permission the list holds only the current position",
+      "path_params": [
+        "person_id"
+      ],
+      "query": [
+        {
+          "wire_name": "page",
+          "flag": "page",
+          "type": "integer",
+          "description": "Page offset to fetch."
+        },
+        {
+          "wire_name": "per_page",
+          "flag": "per-page",
+          "type": "integer",
+          "description": "Number of results to return per page."
+        },
+        {
+          "wire_name": "offset",
+          "flag": "offset",
+          "type": "integer",
+          "description": "Pad a number of results."
+        }
+      ],
+      "body_kind": "none",
+      "envelope": "list",
+      "paginated": true
+    },
+    {
+      "method": "POST",
+      "path": "/people/{person_id}/positions",
+      "summary": "Create a person position",
+      "description": "Creates a position for a person. Needs Edit on a Position column",
+      "path_params": [
+        "person_id"
+      ],
+      "body": [
+        {
+          "name": "custom_fields",
+          "flag": "custom-fields",
+          "type": "object",
+          "description": "Custom field values keyed by internal name. A field left out keeps its value, and an empty value clears it"
+        },
+        {
+          "name": "department_id",
+          "flag": "department-id",
+          "type": "integer",
+          "description": "ID of the department"
+        },
+        {
+          "name": "division_id",
+          "flag": "division-id",
+          "type": "integer",
+          "description": "ID of the division"
+        },
+        {
+          "name": "effective_on",
+          "flag": "effective-on",
+          "type": "string",
+          "required": true,
+          "description": "The date the position takes effect (YYYY-MM-DD)"
+        },
+        {
+          "name": "job_level_id",
+          "flag": "job-level-id",
+          "type": "integer",
+          "description": "ID of the job level"
+        },
+        {
+          "name": "legal_entity_id",
+          "flag": "legal-entity-id",
+          "type": "integer",
+          "description": "ID of the legal entity"
+        },
+        {
+          "name": "location_id",
+          "flag": "location-id",
+          "type": "integer",
+          "description": "ID of the location"
+        },
+        {
+          "name": "position_id",
+          "flag": "position-id",
+          "type": "integer",
+          "required": true,
+          "description": "ID of the job title"
+        },
+        {
+          "name": "reporting_to_id",
+          "flag": "reporting-to-id",
+          "type": "integer",
+          "description": "ID of the person this position reports to"
+        }
+      ],
+      "body_kind": "json",
+      "envelope": "single"
+    },
+    {
+      "method": "GET",
+      "path": "/people/{person_id}/positions/{id}",
+      "summary": "Get a person position",
+      "description": "Returns one of a person's positions. Needs View on a Position column, and the history permission for any position but the current one",
+      "path_params": [
+        "person_id",
+        "id"
+      ],
+      "body_kind": "none",
+      "envelope": "single"
+    },
+    {
+      "method": "PATCH",
+      "path": "/people/{person_id}/positions/{id}",
+      "summary": "Update a person position",
+      "description": "Updates the supplied fields of a person's position. Needs Edit on a Position column",
+      "path_params": [
+        "person_id",
+        "id"
+      ],
+      "body": [
+        {
+          "name": "custom_fields",
+          "flag": "custom-fields",
+          "type": "object",
+          "description": "Custom field values keyed by internal name. A field left out keeps its value, and an empty value clears it"
+        },
+        {
+          "name": "department_id",
+          "flag": "department-id",
+          "type": "integer",
+          "description": "ID of the department"
+        },
+        {
+          "name": "division_id",
+          "flag": "division-id",
+          "type": "integer",
+          "description": "ID of the division"
+        },
+        {
+          "name": "effective_on",
+          "flag": "effective-on",
+          "type": "string",
+          "description": "The date the position takes effect (YYYY-MM-DD)"
+        },
+        {
+          "name": "job_level_id",
+          "flag": "job-level-id",
+          "type": "integer",
+          "description": "ID of the job level"
+        },
+        {
+          "name": "legal_entity_id",
+          "flag": "legal-entity-id",
+          "type": "integer",
+          "description": "ID of the legal entity"
+        },
+        {
+          "name": "location_id",
+          "flag": "location-id",
+          "type": "integer",
+          "description": "ID of the location"
+        },
+        {
+          "name": "position_id",
+          "flag": "position-id",
+          "type": "integer",
+          "description": "ID of the job title"
+        },
+        {
+          "name": "reporting_to_id",
+          "flag": "reporting-to-id",
+          "type": "integer",
+          "description": "ID of the person this position reports to"
+        }
+      ],
+      "body_kind": "json",
+      "envelope": "single"
+    },
+    {
+      "method": "DELETE",
+      "path": "/people/{person_id}/positions/{id}",
+      "summary": "Delete a person position",
+      "description": "Deletes one of a person's positions. Needs Edit on a Position column",
+      "path_params": [
+        "person_id",
+        "id"
+      ],
+      "body_kind": "none",
+      "envelope": "none",
+      "destructive": true
+    },
+    {
+      "method": "GET",
+      "path": "/people/{person_id}/work_statuses",
+      "summary": "List a person's work statuses",
+      "description": "Returns a person's work statuses, newest first. Needs View on a Work status column. Without the history permission the list holds only the current work status",
+      "path_params": [
+        "person_id"
+      ],
+      "query": [
+        {
+          "wire_name": "page",
+          "flag": "page",
+          "type": "integer",
+          "description": "Page offset to fetch."
+        },
+        {
+          "wire_name": "per_page",
+          "flag": "per-page",
+          "type": "integer",
+          "description": "Number of results to return per page."
+        },
+        {
+          "wire_name": "offset",
+          "flag": "offset",
+          "type": "integer",
+          "description": "Pad a number of results."
+        }
+      ],
+      "body_kind": "none",
+      "envelope": "list",
+      "paginated": true
+    },
+    {
+      "method": "POST",
+      "path": "/people/{person_id}/work_statuses",
+      "summary": "Create a person work status",
+      "description": "Creates a work status for a person. Needs Edit on a Work status column",
+      "path_params": [
+        "person_id"
+      ],
+      "body": [
+        {
+          "name": "custom_fields",
+          "flag": "custom-fields",
+          "type": "object",
+          "description": "Custom field values keyed by internal name. A field left out keeps its value, and an empty value clears it"
+        },
+        {
+          "name": "effective_on",
+          "flag": "effective-on",
+          "type": "string",
+          "required": true,
+          "description": "The date the work status takes effect (YYYY-MM-DD)"
+        },
+        {
+          "name": "probation_ends_on",
+          "flag": "probation-ends-on",
+          "type": "string",
+          "description": "The last day of probation (YYYY-MM-DD). On create it defaults to the end the probation policy sets"
+        },
+        {
+          "name": "probation_policy_id",
+          "flag": "probation-policy-id",
+          "type": "integer",
+          "description": "ID of the probation policy"
+        },
+        {
+          "name": "work_type_id",
+          "flag": "work-type-id",
+          "type": "integer",
+          "required": true,
+          "description": "ID of the work type"
+        },
+        {
+          "name": "working_pattern_id",
+          "flag": "working-pattern-id",
+          "type": "integer",
+          "description": "ID of the working pattern"
+        }
+      ],
+      "body_kind": "json",
+      "envelope": "single"
+    },
+    {
+      "method": "GET",
+      "path": "/people/{person_id}/work_statuses/{id}",
+      "summary": "Get a person work status",
+      "description": "Returns one of a person's work statuses. Needs View on a Work status column, and the history permission for any work status but the current one",
+      "path_params": [
+        "person_id",
+        "id"
+      ],
+      "body_kind": "none",
+      "envelope": "single"
+    },
+    {
+      "method": "PATCH",
+      "path": "/people/{person_id}/work_statuses/{id}",
+      "summary": "Update a person work status",
+      "description": "Updates the supplied fields of a person's work status. Needs Edit on a Work status column",
+      "path_params": [
+        "person_id",
+        "id"
+      ],
+      "body": [
+        {
+          "name": "custom_fields",
+          "flag": "custom-fields",
+          "type": "object",
+          "description": "Custom field values keyed by internal name. A field left out keeps its value, and an empty value clears it"
+        },
+        {
+          "name": "effective_on",
+          "flag": "effective-on",
+          "type": "string",
+          "description": "The date the work status takes effect (YYYY-MM-DD)"
+        },
+        {
+          "name": "probation_ends_on",
+          "flag": "probation-ends-on",
+          "type": "string",
+          "description": "The last day of probation (YYYY-MM-DD). On create it defaults to the end the probation policy sets"
+        },
+        {
+          "name": "probation_policy_id",
+          "flag": "probation-policy-id",
+          "type": "integer",
+          "description": "ID of the probation policy"
+        },
+        {
+          "name": "work_type_id",
+          "flag": "work-type-id",
+          "type": "integer",
+          "description": "ID of the work type"
+        },
+        {
+          "name": "working_pattern_id",
+          "flag": "working-pattern-id",
+          "type": "integer",
+          "description": "ID of the working pattern"
+        }
+      ],
+      "body_kind": "json",
+      "envelope": "single"
+    },
+    {
+      "method": "DELETE",
+      "path": "/people/{person_id}/work_statuses/{id}",
+      "summary": "Delete a person work status",
+      "description": "Deletes one of a person's work statuses. Needs Edit on a Work status column",
+      "path_params": [
+        "person_id",
+        "id"
+      ],
+      "body_kind": "none",
+      "envelope": "none",
+      "destructive": true
+    },
+    {
+      "method": "GET",
+      "path": "/perform/objectives",
+      "summary": "List all objectives",
+      "description": "Returns a list of objectives",
+      "query": [
+        {
+          "wire_name": "page",
+          "flag": "page",
+          "type": "integer",
+          "description": "Page offset to fetch."
+        },
+        {
+          "wire_name": "per_page",
+          "flag": "per-page",
+          "type": "integer",
+          "description": "Number of results to return per page."
+        },
+        {
+          "wire_name": "offset",
+          "flag": "offset",
+          "type": "integer",
+          "description": "Pad a number of results."
+        },
+        {
+          "wire_name": "status",
+          "flag": "status",
+          "type": "string",
+          "enum": [
+            "none",
+            "on_track",
+            "behind",
+            "at_risk"
+          ],
+          "description": "Filter by objective status"
+        },
+        {
+          "wire_name": "states[]",
+          "flag": "states",
+          "type": "string",
+          "repeatable": true,
+          "enum": [
+            "opened",
+            "upcoming",
+            "overdue",
+            "closed",
+            "archived"
+          ],
+          "description": "Filter by objective state"
+        },
+        {
+          "wire_name": "objective_types[]",
+          "flag": "objective-types",
+          "type": "string",
+          "repeatable": true,
+          "enum": [
+            "individual",
+            "department",
+            "location",
+            "division",
+            "team",
+            "company"
+          ],
+          "description": "Filter by objective type"
+        },
+        {
+          "wire_name": "owner_ids[]",
+          "flag": "owner-ids",
+          "type": "integer",
+          "repeatable": true,
+          "description": "Filter by owner IDs"
+        },
+        {
+          "wire_name": "tag_ids[]",
+          "flag": "tag-ids",
+          "type": "integer",
+          "repeatable": true,
+          "description": "Filter by objective tag IDs"
+        },
+        {
+          "wire_name": "team_ids[]",
+          "flag": "team-ids",
+          "type": "integer",
+          "repeatable": true,
+          "description": "Filter by team IDs"
+        },
+        {
+          "wire_name": "department_ids[]",
+          "flag": "department-ids",
+          "type": "integer",
+          "repeatable": true,
+          "description": "Filter by department IDs"
+        },
+        {
+          "wire_name": "division_ids[]",
+          "flag": "division-ids",
+          "type": "integer",
+          "repeatable": true,
+          "description": "Filter by division IDs"
+        },
+        {
+          "wire_name": "location_ids[]",
+          "flag": "location-ids",
+          "type": "integer",
+          "repeatable": true,
+          "description": "Filter by location IDs"
+        },
+        {
+          "wire_name": "starts_on[gt]",
+          "flag": "starts-on-gt",
+          "type": "string",
+          "description": "starts_on after a date (YYYY-MM-DD)"
+        },
+        {
+          "wire_name": "starts_on[gte]",
+          "flag": "starts-on-gte",
+          "type": "string",
+          "description": "starts_on on or after a date (YYYY-MM-DD)"
+        },
+        {
+          "wire_name": "starts_on[lt]",
+          "flag": "starts-on-lt",
+          "type": "string",
+          "description": "starts_on before a date (YYYY-MM-DD)"
+        },
+        {
+          "wire_name": "starts_on[lte]",
+          "flag": "starts-on-lte",
+          "type": "string",
+          "description": "starts_on on or before a date (YYYY-MM-DD)"
+        },
+        {
+          "wire_name": "ends_on[gt]",
+          "flag": "ends-on-gt",
+          "type": "string",
+          "description": "ends_on after a date (YYYY-MM-DD)"
+        },
+        {
+          "wire_name": "ends_on[gte]",
+          "flag": "ends-on-gte",
+          "type": "string",
+          "description": "ends_on on or after a date (YYYY-MM-DD)"
+        },
+        {
+          "wire_name": "ends_on[lt]",
+          "flag": "ends-on-lt",
+          "type": "string",
+          "description": "ends_on before a date (YYYY-MM-DD)"
+        },
+        {
+          "wire_name": "ends_on[lte]",
+          "flag": "ends-on-lte",
+          "type": "string",
+          "description": "ends_on on or before a date (YYYY-MM-DD)"
+        },
+        {
+          "wire_name": "updated_at[gt]",
+          "flag": "updated-at-gt",
+          "type": "string",
+          "description": "updated_at after an ISO 8601 date or timestamp"
+        },
+        {
+          "wire_name": "updated_at[gte]",
+          "flag": "updated-at-gte",
+          "type": "string",
+          "description": "updated_at on or after an ISO 8601 date or timestamp"
+        },
+        {
+          "wire_name": "updated_at[lt]",
+          "flag": "updated-at-lt",
+          "type": "string",
+          "description": "updated_at before an ISO 8601 date or timestamp"
+        },
+        {
+          "wire_name": "updated_at[lte]",
+          "flag": "updated-at-lte",
+          "type": "string",
+          "description": "updated_at on or before an ISO 8601 date or timestamp"
+        }
+      ],
+      "body_kind": "none",
+      "envelope": "list",
+      "paginated": true
+    },
+    {
+      "method": "GET",
+      "path": "/perform/objectives/{id}",
+      "summary": "Get an objective",
+      "description": "Returns a single objective",
+      "path_params": [
+        "id"
+      ],
+      "body_kind": "none",
+      "envelope": "single"
+    },
+    {
+      "method": "GET",
+      "path": "/perform/review_cycles",
+      "summary": "List all review cycles",
+      "description": "Returns a list of review cycles",
+      "query": [
+        {
+          "wire_name": "page",
+          "flag": "page",
+          "type": "integer",
+          "description": "Page offset to fetch."
+        },
+        {
+          "wire_name": "per_page",
+          "flag": "per-page",
+          "type": "integer",
+          "description": "Number of results to return per page."
+        },
+        {
+          "wire_name": "offset",
+          "flag": "offset",
+          "type": "integer",
+          "description": "Pad a number of results."
+        },
+        {
+          "wire_name": "review_cycle_type",
+          "flag": "review-cycle-type",
+          "type": "string",
+          "enum": [
+            "manual",
+            "lifecycle"
+          ],
+          "description": "Filter by review cycle type. Allowed values: manual, lifecycle"
+        },
+        {
+          "wire_name": "starts_on[gt]",
+          "flag": "starts-on-gt",
+          "type": "string",
+          "description": "starts_on after a date (YYYY-MM-DD)"
+        },
+        {
+          "wire_name": "starts_on[gte]",
+          "flag": "starts-on-gte",
+          "type": "string",
+          "description": "starts_on on or after a date (YYYY-MM-DD)"
+        },
+        {
+          "wire_name": "starts_on[lt]",
+          "flag": "starts-on-lt",
+          "type": "string",
+          "description": "starts_on before a date (YYYY-MM-DD)"
+        },
+        {
+          "wire_name": "starts_on[lte]",
+          "flag": "starts-on-lte",
+          "type": "string",
+          "description": "starts_on on or before a date (YYYY-MM-DD)"
+        },
+        {
+          "wire_name": "ends_on[gt]",
+          "flag": "ends-on-gt",
+          "type": "string",
+          "description": "ends_on after a date (YYYY-MM-DD)"
+        },
+        {
+          "wire_name": "ends_on[gte]",
+          "flag": "ends-on-gte",
+          "type": "string",
+          "description": "ends_on on or after a date (YYYY-MM-DD)"
+        },
+        {
+          "wire_name": "ends_on[lt]",
+          "flag": "ends-on-lt",
+          "type": "string",
+          "description": "ends_on before a date (YYYY-MM-DD)"
+        },
+        {
+          "wire_name": "ends_on[lte]",
+          "flag": "ends-on-lte",
+          "type": "string",
+          "description": "ends_on on or before a date (YYYY-MM-DD)"
+        }
+      ],
+      "body_kind": "none",
+      "envelope": "list",
+      "paginated": true
+    },
+    {
+      "method": "GET",
+      "path": "/perform/review_responses",
+      "summary": "List all review responses",
+      "description": "Returns a list of review responses",
+      "query": [
+        {
+          "wire_name": "review_cycle_ids[]",
+          "flag": "review-cycle-ids",
+          "type": "integer",
+          "repeatable": true,
+          "description": "Filter by review cycle IDs"
+        },
+        {
+          "wire_name": "review_ids[]",
+          "flag": "review-ids",
+          "type": "integer",
+          "repeatable": true,
+          "description": "Filter by review IDs"
+        },
+        {
+          "wire_name": "reviewee_ids[]",
+          "flag": "reviewee-ids",
+          "type": "integer",
+          "repeatable": true,
+          "description": "Filter by reviewee (people) IDs"
+        },
+        {
+          "wire_name": "review_cycle_type",
+          "flag": "review-cycle-type",
+          "type": "string",
+          "enum": [
+            "manual",
+            "lifecycle"
+          ],
+          "description": "Filter by review cycle type. Allowed values: manual, lifecycle"
+        },
+        {
+          "wire_name": "created_at[gt]",
+          "flag": "created-at-gt",
+          "type": "string",
+          "description": "created_at after an ISO 8601 date or timestamp"
+        },
+        {
+          "wire_name": "created_at[gte]",
+          "flag": "created-at-gte",
+          "type": "string",
+          "description": "created_at on or after an ISO 8601 date or timestamp"
+        },
+        {
+          "wire_name": "created_at[lt]",
+          "flag": "created-at-lt",
+          "type": "string",
+          "description": "created_at before an ISO 8601 date or timestamp"
+        },
+        {
+          "wire_name": "created_at[lte]",
+          "flag": "created-at-lte",
+          "type": "string",
+          "description": "created_at on or before an ISO 8601 date or timestamp"
+        },
+        {
+          "wire_name": "updated_at[gt]",
+          "flag": "updated-at-gt",
+          "type": "string",
+          "description": "updated_at after an ISO 8601 date or timestamp"
+        },
+        {
+          "wire_name": "updated_at[gte]",
+          "flag": "updated-at-gte",
+          "type": "string",
+          "description": "updated_at on or after an ISO 8601 date or timestamp"
+        },
+        {
+          "wire_name": "updated_at[lt]",
+          "flag": "updated-at-lt",
+          "type": "string",
+          "description": "updated_at before an ISO 8601 date or timestamp"
+        },
+        {
+          "wire_name": "updated_at[lte]",
+          "flag": "updated-at-lte",
+          "type": "string",
+          "description": "updated_at on or before an ISO 8601 date or timestamp"
+        },
+        {
+          "wire_name": "page",
+          "flag": "page",
+          "type": "integer",
+          "description": "Page offset to fetch."
+        },
+        {
+          "wire_name": "per_page",
+          "flag": "per-page",
+          "type": "integer",
+          "description": "Number of results to return per page."
+        },
+        {
+          "wire_name": "offset",
+          "flag": "offset",
+          "type": "integer",
+          "description": "Pad a number of results."
+        }
+      ],
+      "body_kind": "none",
+      "envelope": "list",
+      "paginated": true
+    },
+    {
+      "method": "GET",
+      "path": "/pulse/engagement_survey_responses",
+      "summary": "List all engagement survey responses",
+      "description": "Returns a list of engagement survey responses",
+      "query": [
+        {
+          "wire_name": "survey_ids[]",
+          "flag": "survey-ids",
+          "type": "integer",
+          "repeatable": true,
+          "description": "Filter by engagement survey IDs"
+        },
+        {
+          "wire_name": "user_ids[]",
+          "flag": "user-ids",
+          "type": "integer",
+          "repeatable": true,
+          "description": "Filter by employee IDs"
+        },
+        {
+          "wire_name": "fields[]",
+          "flag": "include-fields",
+          "type": "string",
+          "repeatable": true,
+          "description": "Employee custom field internal names to include"
+        },
+        {
+          "wire_name": "created_at[gt]",
+          "flag": "created-at-gt",
+          "type": "string",
+          "description": "created_at after an ISO 8601 date or timestamp"
+        },
+        {
+          "wire_name": "created_at[gte]",
+          "flag": "created-at-gte",
+          "type": "string",
+          "description": "created_at on or after an ISO 8601 date or timestamp"
+        },
+        {
+          "wire_name": "created_at[lt]",
+          "flag": "created-at-lt",
+          "type": "string",
+          "description": "created_at before an ISO 8601 date or timestamp"
+        },
+        {
+          "wire_name": "created_at[lte]",
+          "flag": "created-at-lte",
+          "type": "string",
+          "description": "created_at on or before an ISO 8601 date or timestamp"
+        },
+        {
+          "wire_name": "updated_at[gt]",
+          "flag": "updated-at-gt",
+          "type": "string",
+          "description": "updated_at after an ISO 8601 date or timestamp"
+        },
+        {
+          "wire_name": "updated_at[gte]",
+          "flag": "updated-at-gte",
+          "type": "string",
+          "description": "updated_at on or after an ISO 8601 date or timestamp"
+        },
+        {
+          "wire_name": "updated_at[lt]",
+          "flag": "updated-at-lt",
+          "type": "string",
+          "description": "updated_at before an ISO 8601 date or timestamp"
+        },
+        {
+          "wire_name": "updated_at[lte]",
+          "flag": "updated-at-lte",
+          "type": "string",
+          "description": "updated_at on or before an ISO 8601 date or timestamp"
+        },
+        {
+          "wire_name": "page",
+          "flag": "page",
+          "type": "integer",
+          "description": "Page offset to fetch."
+        },
+        {
+          "wire_name": "per_page",
+          "flag": "per-page",
+          "type": "integer",
+          "description": "Number of results to return per page."
+        },
+        {
+          "wire_name": "offset",
+          "flag": "offset",
+          "type": "integer",
+          "description": "Pad a number of results."
+        }
+      ],
+      "body_kind": "none",
+      "envelope": "list",
+      "paginated": true
+    },
+    {
+      "method": "GET",
+      "path": "/pulse/engagement_surveys",
+      "summary": "List all engagement surveys",
+      "description": "Returns a list of engagement surveys",
+      "query": [
+        {
+          "wire_name": "status",
+          "flag": "status",
+          "type": "string",
+          "enum": [
+            "draft",
+            "scheduled",
+            "running",
+            "archived",
+            "closed"
+          ],
+          "description": "Filter by survey status"
+        },
+        {
+          "wire_name": "created_at[gt]",
+          "flag": "created-at-gt",
+          "type": "string",
+          "description": "created_at after an ISO 8601 date or timestamp"
+        },
+        {
+          "wire_name": "created_at[gte]",
+          "flag": "created-at-gte",
+          "type": "string",
+          "description": "created_at on or after an ISO 8601 date or timestamp"
+        },
+        {
+          "wire_name": "created_at[lt]",
+          "flag": "created-at-lt",
+          "type": "string",
+          "description": "created_at before an ISO 8601 date or timestamp"
+        },
+        {
+          "wire_name": "created_at[lte]",
+          "flag": "created-at-lte",
+          "type": "string",
+          "description": "created_at on or before an ISO 8601 date or timestamp"
+        },
+        {
+          "wire_name": "updated_at[gt]",
+          "flag": "updated-at-gt",
+          "type": "string",
+          "description": "updated_at after an ISO 8601 date or timestamp"
+        },
+        {
+          "wire_name": "updated_at[gte]",
+          "flag": "updated-at-gte",
+          "type": "string",
+          "description": "updated_at on or after an ISO 8601 date or timestamp"
+        },
+        {
+          "wire_name": "updated_at[lt]",
+          "flag": "updated-at-lt",
+          "type": "string",
+          "description": "updated_at before an ISO 8601 date or timestamp"
+        },
+        {
+          "wire_name": "updated_at[lte]",
+          "flag": "updated-at-lte",
+          "type": "string",
+          "description": "updated_at on or before an ISO 8601 date or timestamp"
+        },
+        {
+          "wire_name": "page",
+          "flag": "page",
+          "type": "integer",
+          "description": "Page offset to fetch."
+        },
+        {
+          "wire_name": "per_page",
+          "flag": "per-page",
+          "type": "integer",
+          "description": "Number of results to return per page."
+        },
+        {
+          "wire_name": "offset",
+          "flag": "offset",
+          "type": "integer",
+          "description": "Pad a number of results."
+        }
+      ],
+      "body_kind": "none",
+      "envelope": "list",
+      "paginated": true
+    },
+    {
+      "method": "GET",
+      "path": "/pulse/lifecycle_survey_responses",
+      "summary": "List all lifecycle survey responses",
+      "description": "Returns a list of lifecycle survey responses",
+      "query": [
+        {
+          "wire_name": "survey_ids[]",
+          "flag": "survey-ids",
+          "type": "integer",
+          "repeatable": true,
+          "description": "Filter by lifecycle survey IDs"
+        },
+        {
+          "wire_name": "user_ids[]",
+          "flag": "user-ids",
+          "type": "integer",
+          "repeatable": true,
+          "description": "Filter by employee IDs"
+        },
+        {
+          "wire_name": "created_at[gt]",
+          "flag": "created-at-gt",
+          "type": "string",
+          "description": "created_at after an ISO 8601 date or timestamp"
+        },
+        {
+          "wire_name": "created_at[gte]",
+          "flag": "created-at-gte",
+          "type": "string",
+          "description": "created_at on or after an ISO 8601 date or timestamp"
+        },
+        {
+          "wire_name": "created_at[lt]",
+          "flag": "created-at-lt",
+          "type": "string",
+          "description": "created_at before an ISO 8601 date or timestamp"
+        },
+        {
+          "wire_name": "created_at[lte]",
+          "flag": "created-at-lte",
+          "type": "string",
+          "description": "created_at on or before an ISO 8601 date or timestamp"
+        },
+        {
+          "wire_name": "updated_at[gt]",
+          "flag": "updated-at-gt",
+          "type": "string",
+          "description": "updated_at after an ISO 8601 date or timestamp"
+        },
+        {
+          "wire_name": "updated_at[gte]",
+          "flag": "updated-at-gte",
+          "type": "string",
+          "description": "updated_at on or after an ISO 8601 date or timestamp"
+        },
+        {
+          "wire_name": "updated_at[lt]",
+          "flag": "updated-at-lt",
+          "type": "string",
+          "description": "updated_at before an ISO 8601 date or timestamp"
+        },
+        {
+          "wire_name": "updated_at[lte]",
+          "flag": "updated-at-lte",
+          "type": "string",
+          "description": "updated_at on or before an ISO 8601 date or timestamp"
+        },
+        {
+          "wire_name": "page",
+          "flag": "page",
+          "type": "integer",
+          "description": "Page offset to fetch."
+        },
+        {
+          "wire_name": "per_page",
+          "flag": "per-page",
+          "type": "integer",
+          "description": "Number of results to return per page."
+        },
+        {
+          "wire_name": "offset",
+          "flag": "offset",
+          "type": "integer",
+          "description": "Pad a number of results."
+        }
+      ],
+      "body_kind": "none",
+      "envelope": "list",
+      "paginated": true
+    },
+    {
+      "method": "GET",
+      "path": "/pulse/lifecycle_surveys",
+      "summary": "List all lifecycle surveys",
+      "description": "Returns a list of lifecycle surveys",
+      "query": [
+        {
+          "wire_name": "status",
+          "flag": "status",
+          "type": "string",
+          "enum": [
+            "draft",
+            "active",
+            "inactive"
+          ],
+          "description": "Filter by survey status"
+        },
+        {
+          "wire_name": "created_at[gt]",
+          "flag": "created-at-gt",
+          "type": "string",
+          "description": "created_at after an ISO 8601 date or timestamp"
+        },
+        {
+          "wire_name": "created_at[gte]",
+          "flag": "created-at-gte",
+          "type": "string",
+          "description": "created_at on or after an ISO 8601 date or timestamp"
+        },
+        {
+          "wire_name": "created_at[lt]",
+          "flag": "created-at-lt",
+          "type": "string",
+          "description": "created_at before an ISO 8601 date or timestamp"
+        },
+        {
+          "wire_name": "created_at[lte]",
+          "flag": "created-at-lte",
+          "type": "string",
+          "description": "created_at on or before an ISO 8601 date or timestamp"
+        },
+        {
+          "wire_name": "page",
+          "flag": "page",
+          "type": "integer",
+          "description": "Page offset to fetch."
+        },
+        {
+          "wire_name": "per_page",
+          "flag": "per-page",
+          "type": "integer",
+          "description": "Number of results to return per page."
+        },
+        {
+          "wire_name": "offset",
+          "flag": "offset",
+          "type": "integer",
+          "description": "Pad a number of results."
+        }
+      ],
+      "body_kind": "none",
+      "envelope": "list",
+      "paginated": true
+    },
+    {
+      "command": "v4 work-types list",
+      "method": "GET",
+      "path": "/work_types",
+      "summary": "List all work types",
+      "description": "The employment types of API v3, with the same IDs.",
+      "query": [
+        {
+          "wire_name": "page",
+          "flag": "page",
+          "type": "integer",
+          "description": "Page number"
+        },
+        {
+          "wire_name": "per_page",
+          "flag": "per-page",
+          "type": "integer",
+          "description": "Results per page, default 50, documented maximum 100"
+        },
+        {
+          "wire_name": "offset",
+          "flag": "offset",
+          "type": "integer",
+          "description": "Skip this many results before the first page"
+        }
+      ],
+      "body_kind": "none",
+      "envelope": "list",
+      "paginated": true
+    },
+    {
+      "method": "POST",
+      "path": "/work_types",
+      "summary": "Create a work type",
+      "description": "Creates a new work type",
+      "body": [
+        {
+          "name": "name",
+          "flag": "name",
+          "type": "string",
+          "required": true,
+          "description": "Work type name"
+        }
+      ],
+      "body_kind": "json",
+      "envelope": "single"
+    },
+    {
+      "method": "GET",
+      "path": "/work_types/{id}",
+      "summary": "Get a work type",
+      "description": "Returns a single work type",
+      "path_params": [
+        "id"
+      ],
+      "body_kind": "none",
+      "envelope": "single"
+    },
+    {
+      "method": "PUT",
+      "path": "/work_types/{id}",
+      "summary": "Update a work type",
+      "description": "Updates a work type",
+      "path_params": [
+        "id"
+      ],
+      "body": [
+        {
+          "name": "name",
+          "flag": "name",
+          "type": "string",
+          "required": true,
+          "description": "Work type name"
+        }
+      ],
+      "body_kind": "json",
+      "envelope": "single"
+    },
+    {
+      "method": "DELETE",
+      "path": "/work_types/{id}",
+      "summary": "Delete a work type",
+      "description": "Deletes a work type",
+      "path_params": [
+        "id"
+      ],
+      "body_kind": "none",
+      "envelope": "bare",
+      "destructive": true
+    }
+  ]
+}

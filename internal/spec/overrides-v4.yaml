@@ -1,0 +1,93 @@
+# Manual curation over the vendored Company API v4 spec, for the `peopleforce
+# v4` commands. The format is described in overrides.yaml.
+#
+# Every command starts with "v4". Only reads are curated; writes go through
+# `peopleforce v4 api call`.
+
+operations:
+  # ── people ─────────────────────────────────────────────────────────────
+  "GET /people":
+    command: v4 people list
+    query:
+      # Page numbers depend on both, so --all adds them to its resume hint.
+      <<: &paging
+        page: { description: Page number }
+        per_page: { description: "Results per page, default 50, documented maximum 100" }
+        offset: { description: Skip this many results before the first page }
+      status: { description: "Filter by status, default all (v3 lists only active people)" }
+    examples:
+      - peopleforce v4 people list --status active --per-page 100 --all
+      - peopleforce v4 people list --ids 12 --ids 14 --fields id,email,hired_on
+      - peopleforce v4 people list --created-at-gte 2026-01-01T00:00:00Z
+  "GET /people/{id}":
+    command: v4 people get
+    description: |-
+      Includes custom fields under "fields", which v4 people list omits. A
+      field the key's roles do not grant is absent from the answer, not null;
+      --jq prints both as null, --fields warns about an absent one.
+    query:
+      include_historical_values: { description: Add effective_on and historical_values to historical custom fields }
+    examples:
+      - peopleforce v4 people get 123
+  "GET /people/terminated":
+    command: v4 people terminated
+    query: *paging
+  "GET /people/birthdays":
+    command: v4 people birthdays
+    query: *paging
+  "GET /people/anniversaries":
+    command: v4 people anniversaries
+    query: *paging
+  "GET /people/{id}/assets":
+    command: v4 people assets
+  "GET /people/{person_id}/lifecycles":
+    command: v4 people lifecycles
+  "POST /people/{id}/terminate":
+    destructive: true
+
+  # ── leave ──────────────────────────────────────────────────────────────
+  "GET /leave_requests":
+    command: v4 leave requests list
+    description: &time_off |-
+      Covers every person the service account can see. Needs the Time off
+      permission on a role of the key; without it the API answers 403.
+    query:
+      <<: &leave_paging
+        page: { description: Page number }
+        per_page: { description: "Results per page, default and documented maximum 100" }
+        offset: { description: Skip this many results before the first page }
+    examples:
+      - peopleforce v4 leave requests list --states pending --states approved --starts-on 2026-12-01
+  "GET /leave_balances":
+    command: v4 leave balances list
+    description: *time_off
+    query: *leave_paging
+    examples:
+      - peopleforce v4 leave balances list --employee-ids 123
+
+  # ── org structure: any enabled service account key can read these ──────
+  "GET /departments":
+    command: v4 departments list
+    query: *paging
+  "GET /divisions":
+    command: v4 divisions list
+    query: *paging
+  "GET /locations":
+    command: v4 locations list
+    query: *paging
+  "GET /job_titles":
+    command: v4 job-titles list
+    description: The positions of API v3, with the same IDs.
+    query: *paging
+  "GET /job_levels":
+    command: v4 job-levels list
+    query: *paging
+  "GET /work_types":
+    command: v4 work-types list
+    description: The employment types of API v3, with the same IDs.
+    query: *paging
+
+  # ── not curated ────────────────────────────────────────────────────────
+  "GET /pulse/engagement_survey_responses":
+    query:
+      "fields[]": { flag: include-fields } # --fields is the global output projection

@@ -35,7 +35,7 @@ func wantGuarded(t *testing.T, url string, rec *recorded, what string, args ...s
 // them out. No way of sending these fields may skip --yes.
 func TestTerminationAndAccessFieldsNeedYes(t *testing.T) {
 	srv, rec := recordingServer(t)
-	op, _ := registry.Find("PUT", "/employees/{id}")
+	op, _ := registry.V3.Find("PUT", "/employees/{id}")
 	want := []string{"access", "termination_comment", "termination_effective_date",
 		"termination_eligible_for_rehire", "termination_reason_id", "termination_type_id"}
 	if !reflect.DeepEqual(op.GuardedFields, want) {
@@ -80,7 +80,7 @@ func TestTerminationAndAccessFieldsNeedYes(t *testing.T) {
 	}
 
 	// Rails routes PATCH to the same action, but the spec does not list it.
-	wantGuarded(t, srv.URL, rec, "not a known API operation", "api", "call", "PATCH", "/employees/1", "--set", field+"=2026-01-01")
+	wantGuarded(t, srv.URL, rec, "not a known API v3 operation", "api", "call", "PATCH", "/employees/1", "--set", field+"=2026-01-01")
 }
 
 func TestOrdinaryUpdatesNeedNoYes(t *testing.T) {
@@ -138,7 +138,7 @@ func TestAPICallGuardsWritesItCannotPlace(t *testing.T) {
 		{"/api/public", "/v3/employees/1/terminate"},
 		{"/api/public/v3", "/employees/1/%2574erminate"},
 	} {
-		wantGuarded(t, srv.URL+tt.base, rec, "not a known API operation", "api", "call", "POST", tt.path)
+		wantGuarded(t, srv.URL+tt.base, rec, "not a known API v3 operation", "api", "call", "POST", tt.path)
 	}
 
 	// Known ordinary writes and unknown reads stay free.
@@ -259,7 +259,7 @@ func TestRedirectMessageNamesTheTargetWithoutSecrets(t *testing.T) {
 		{307, "https:me:secret@other.example", "unexpected API response (HTTP 307)"},
 		{304, "https://other.example/a", "unexpected API response (HTTP 304)"},
 	} {
-		e := classifyResponse(&httpx.Response{Status: tt.status, Header: http.Header{"Location": {tt.location}}})
+		e := (&App{api: &apiV3}).classifyResponse(&httpx.Response{Status: tt.status, Header: http.Header{"Location": {tt.location}}})
 		if !strings.Contains(e.Message, tt.want) || strings.Contains(e.Message, "secret") {
 			t.Errorf("HTTP %d to %s: message = %q, want %q and no secret", tt.status, tt.location, e.Message, tt.want)
 		}

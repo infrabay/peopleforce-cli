@@ -231,7 +231,7 @@ func runOp(app *App, op *registry.Op, cmd *cobra.Command, args []string) error {
 	req := httpx.Request{Method: op.Method, Path: path, Query: query, Body: bodyBytes, ContentType: contentType}
 	resp, err := client.Do(context.Background(), req)
 	if err != nil {
-		return wrapTransport(err)
+		return app.wrapTransport(err)
 	}
 	return renderResponse(app, op.Method, resp)
 }
@@ -306,12 +306,10 @@ func runAllPages(app *App, client *httpx.Client, op *registry.Op, path string, b
 			fmt.Fprintf(app.Stderr, "warning: the %d page(s) already fetched could not be written to stdout: %v\n", pagesFetched, emitErr)
 			return ee
 		}
-		resume := fmt.Sprintf("re-run with --all --page %d", next)
-		if op.Command != "" {
-			resume = fmt.Sprintf("re-run with `peopleforce %s --all --page %d`", op.Command, next)
-		}
-		ee.Message = fmt.Sprintf("%s (%s; %s to fetch the rest)",
-			ee.Message, app.truncationNote(len(allItems), next), resume)
+		// Not a ready-made command line: one without the original filters,
+		// page size and URL would fetch other records.
+		ee.Message = fmt.Sprintf("%s (%s; re-run the same command with --all --page %d to fetch the rest)",
+			ee.Message, app.truncationNote(len(allItems), next), next)
 		return ee
 	}
 
@@ -321,10 +319,10 @@ func runAllPages(app *App, client *httpx.Client, op *registry.Op, path string, b
 		req := httpx.Request{Method: op.Method, Path: path, Query: query, Body: body, ContentType: contentType}
 		resp, err := client.Do(context.Background(), req)
 		if err != nil {
-			return truncate(wrapTransport(err))
+			return truncate(app.wrapTransport(err))
 		}
 		if resp.Status < 200 || resp.Status > 299 {
-			return truncate(classifyResponse(resp))
+			return truncate(app.classifyResponse(resp))
 		}
 		n := envelope.Normalize(resp.Body, resp.Status)
 
@@ -435,7 +433,7 @@ func runAllPages(app *App, client *httpx.Client, op *registry.Op, path string, b
 
 func renderResponse(app *App, method string, resp *httpx.Response) error {
 	if resp.Status < 200 || resp.Status > 299 {
-		return classifyResponse(resp)
+		return app.classifyResponse(resp)
 	}
 	n := envelope.Normalize(resp.Body, resp.Status)
 	if n.NotJSON {
@@ -490,11 +488,19 @@ func renderNormalized(app *App, method string, n envelope.Normalized) error {
 		return &ExitError{Code: ExitOutput, Type: "output",
 			Message: fmt.Sprintf("the request succeeded but the response could not be rendered: %v", err)}
 	}
+	if app.api.emptyNote != "" && isReadMethod(method) && isEmptyList(n.Data) {
+		fmt.Fprintln(app.Stderr, app.api.emptyNote)
+	}
 	if n.HasBulkErrors() {
 		return &ExitError{Code: ExitValidation, Type: "validation",
 			Message: "bulk operation completed with errors (see meta.errors)"}
 	}
 	return nil
+}
+
+func isEmptyList(data json.RawMessage) bool {
+	var items []json.RawMessage
+	return json.Unmarshal(data, &items) == nil && items != nil && len(items) == 0
 }
 
 // printDryRun emits the exact request that would be sent. The API key is
@@ -546,7 +552,7 @@ func dryRunMultipartBody(fields []httpx.FieldValue) map[string]any {
 	return m
 }
 
-func wrapTransport(err error) error {
+func (a *App) wrapTransport(err error) error {
 	// errors.As so a wrapped error keeps its documented exit code.
 	var ee *ExitError
 	if errors.As(err, &ee) {
@@ -568,7 +574,7 @@ func wrapTransport(err error) error {
 			// intact response would have exited 6/7/..., and Do never retries
 			// a POST 5xx, so calling it "network" would make it look safe to
 			// retry.
-			ee := classifyStatus(rre.Status, nil)
+			ee := a.classifyStatus(rre.Status, nil)
 			ee.Message = fmt.Sprintf("%s; its body could not be read: %v", ee.Message, rre.Err)
 			return ee
 		}

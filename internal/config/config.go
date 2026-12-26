@@ -17,6 +17,9 @@ const (
 	EnvAPIURL  = "PEOPLEFORCE_API_URL"
 	EnvProfile = "PEOPLEFORCE_PROFILE"
 
+	EnvV4APIKey = "PEOPLEFORCE_V4_API_KEY"
+	EnvV4APIURL = "PEOPLEFORCE_V4_API_URL"
+
 	envXDGConfigHome = "XDG_CONFIG_HOME"
 )
 
@@ -24,7 +27,26 @@ const (
 type Profile struct {
 	APIKey string `toml:"api_key,omitempty"`
 	APIURL string `toml:"api_url,omitempty"`
+
+	V4APIKey string `toml:"v4_api_key,omitempty"`
+	V4APIURL string `toml:"v4_api_url,omitempty"`
 }
+
+// Credentials says where one API version keeps its key and base URL. The
+// versions take different key types and never fall back to each other's.
+type Credentials struct {
+	EnvKey, EnvURL string
+	Login          string // the command that saves the key
+	// Fields returns the profile's key and URL of this version.
+	Fields func(*Profile) (key, url *string)
+}
+
+var (
+	V3 = Credentials{EnvAPIKey, EnvAPIURL, "peopleforce auth login",
+		func(p *Profile) (key, url *string) { return &p.APIKey, &p.APIURL }}
+	V4 = Credentials{EnvV4APIKey, EnvV4APIURL, "peopleforce v4 auth login",
+		func(p *Profile) (key, url *string) { return &p.V4APIKey, &p.V4APIURL }}
+)
 
 // File is the on-disk config format ($XDG_CONFIG_HOME/peopleforce/config.toml).
 type File struct {
@@ -171,7 +193,7 @@ var ErrURL = errors.New("the API URL must not contain ? or #")
 
 // Resolve computes effective settings. flagKey/flagURL/flagProfile are the
 // command-line values ("" when unset).
-func Resolve(flagKey, flagURL, flagProfile string) (Resolved, error) {
+func (c Credentials) Resolve(flagKey, flagURL, flagProfile string) (Resolved, error) {
 	r := Resolved{
 		APIKeySource: "none",
 		APIURLSource: "default",
@@ -199,21 +221,22 @@ func Resolve(flagKey, flagURL, flagProfile string) (Resolved, error) {
 	}
 	prof, ok := cfg.Profiles[r.Profile]
 	if ok {
-		if prof.APIKey != "" {
-			r.APIKey = prof.APIKey
+		key, url := c.Fields(&prof)
+		if *key != "" {
+			r.APIKey = *key
 			r.APIKeySource = "config"
 		}
-		if prof.APIURL != "" {
-			r.APIURL = prof.APIURL
+		if *url != "" {
+			r.APIURL = *url
 			r.APIURLSource = "config"
 		}
 	}
 
-	if v := os.Getenv(EnvAPIKey); v != "" {
+	if v := os.Getenv(c.EnvKey); v != "" {
 		r.APIKey = v
 		r.APIKeySource = "env"
 	}
-	if v := os.Getenv(EnvAPIURL); v != "" {
+	if v := os.Getenv(c.EnvURL); v != "" {
 		r.APIURL = v
 		r.APIURLSource = "env"
 	}
@@ -231,6 +254,23 @@ func Resolve(flagKey, flagURL, flagProfile string) (Resolved, error) {
 		return r, fmt.Errorf("%w (source: %s)", err, r.APIURLSource)
 	}
 
+	// Someone who points the CLI at a mock or a proxy with the v3 setting
+	// expects nothing to reach production, and a v4 URL cannot be derived from
+	// an arbitrary v3 one. v3 never gets here: its own URL is then set.
+	if r.APIURL == "" {
+		override := ""
+		switch {
+		case os.Getenv(EnvAPIURL) != "":
+			override = EnvAPIURL
+		case prof.APIURL != "":
+			override = fmt.Sprintf("api_url of profile %q", r.Profile)
+		}
+		if override != "" {
+			return r, fmt.Errorf("%s overrides the API URL for v3 only, and no v4 URL is set; "+
+				"set %s, v4_api_url in the profile or --api-url as well", override, EnvV4APIURL)
+		}
+	}
+
 	// A named profile that does not exist is reported only after the higher
 	// precedence sources have had their say. Failing earlier would let a
 	// missing profile veto a key given by --api-key or the environment, which
@@ -240,8 +280,8 @@ func Resolve(flagKey, flagURL, flagProfile string) (Resolved, error) {
 	// run the command against whatever tenant the environment happens to hold.
 	if !ok && explicit {
 		path, _ := Path() // Load succeeded, so Path cannot fail here
-		detail := fmt.Sprintf("profile %q not found in %s (create it with `peopleforce auth login --profile %s --api-key <key>`)",
-			r.Profile, path, r.Profile)
+		detail := fmt.Sprintf("profile %q not found in %s (create it with `%s --profile %s --api-key <key>`)",
+			r.Profile, path, c.Login, r.Profile)
 		if r.APIKeySource == "none" {
 			return r, errors.New(detail)
 		}

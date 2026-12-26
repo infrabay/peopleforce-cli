@@ -22,7 +22,7 @@ func TestMatchResolvesConcretePaths(t *testing.T) {
 		{"POST", "/employees//terminate", "", false},
 	}
 	for _, tt := range cases {
-		op, ok := Match(tt.method, tt.path)
+		op, ok := V3.Match(tt.method, tt.path)
 		if ok != tt.wantOK {
 			t.Errorf("Match(%s, %s) ok = %v, want %v", tt.method, tt.path, ok, tt.wantOK)
 			continue
@@ -36,7 +36,7 @@ func TestMatchResolvesConcretePaths(t *testing.T) {
 // A literal segment must beat a placeholder regardless of table order,
 // otherwise the result depends on where the generator emitted each op.
 func TestMatchPrefersLiteralOverPlaceholder(t *testing.T) {
-	op, ok := Match("GET", "/employees/terminated")
+	op, ok := V3.Match("GET", "/employees/terminated")
 	if !ok {
 		t.Fatal("GET /employees/terminated not matched")
 	}
@@ -51,7 +51,7 @@ func TestMatchFindsDestructiveOps(t *testing.T) {
 		{"DELETE", "/leave_requests/9"},
 		{"POST", "/employees/7/terminate"},
 	} {
-		op, ok := Match(tt.method, tt.path)
+		op, ok := V3.Match(tt.method, tt.path)
 		if !ok {
 			t.Errorf("%s %s not matched", tt.method, tt.path)
 			continue
@@ -74,7 +74,7 @@ func TestMatchSeesThroughPathSpellings(t *testing.T) {
 		"/employees/1/terminate.json",
 		"/employees/1/terminate.json?reason=x",
 	} {
-		op, ok := Match("POST", path)
+		op, ok := V3.Match("POST", path)
 		if !ok || !op.Destructive {
 			t.Errorf("POST %s: matched=%v, want the destructive /employees/{id}/terminate", path, ok)
 		}

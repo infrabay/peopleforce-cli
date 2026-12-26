@@ -9,6 +9,7 @@ import (
 	"net/http"
 	"net/url"
 
+	"github.com/infrabay/peopleforce-cli/internal/config"
 	"github.com/infrabay/peopleforce-cli/internal/httpx"
 	"github.com/infrabay/peopleforce-cli/internal/output"
 )
@@ -26,6 +27,10 @@ const (
 	ExitNetwork    = 8 // DNS/TLS/timeout/connection failures
 	ExitOutput     = 9 // a write may have happened: its 2xx answer could not be read or rendered
 )
+
+// serviceKeyNote ends the v3 messages about a 401: a service account key used
+// as the v3 key looks exactly like a bad one.
+const serviceKeyNote = "a service account key works only with the `peopleforce v4` commands, as " + config.EnvV4APIKey
 
 // ExitError carries the process exit code plus a structured, machine-readable
 // error for stderr.
@@ -46,8 +51,8 @@ func (e *ExitError) Unwrap() error { return e.cause }
 // is willing to do comes back without being retried; the agent then needs to
 // know how long the server asked for, and the retry log that says so is only
 // shown under --verbose.
-func classifyResponse(resp *httpx.Response) *ExitError {
-	e := classifyStatus(resp.Status, resp.Body)
+func (a *App) classifyResponse(resp *httpx.Response) *ExitError {
+	e := a.classifyStatus(resp.Status, resp.Body)
 	if resp.Status == http.StatusTooManyRequests {
 		if ra := resp.Header.Get("Retry-After"); ra != "" {
 			if len(ra) > 64 { // a header value is attacker-sized; a delay is not
@@ -70,12 +75,12 @@ func classifyResponse(resp *httpx.Response) *ExitError {
 }
 
 // classifyStatus maps a non-2xx API response to an ExitError.
-func classifyStatus(status int, body []byte) *ExitError {
+func (a *App) classifyStatus(status int, body []byte) *ExitError {
 	e := &ExitError{Status: status}
 	switch {
 	case status == http.StatusUnauthorized:
 		e.Code, e.Type = ExitAuth, "auth"
-		e.Message = "authentication failed (HTTP 401): the API key is missing or invalid (`peopleforce auth status`)"
+		e.Message = "authentication failed (HTTP 401): the API key is missing or invalid (`peopleforce auth status`); " + serviceKeyNote
 	case status == http.StatusForbidden:
 		// A 403 with a well-formed key is usually not the key at all: the
 		// public API is toggled off for it, or the caller's IP is outside the
@@ -99,6 +104,9 @@ func classifyStatus(status int, body []byte) *ExitError {
 	default:
 		e.Code, e.Type = ExitValidation, "api"
 		e.Message = fmt.Sprintf("unexpected API response (HTTP %d)", status)
+	}
+	if msg := a.api.statusMessages[status]; msg != "" {
+		e.Message = msg
 	}
 	if json.Valid(body) { // json.Valid is already false for an empty body
 		e.Detail = json.RawMessage(body)

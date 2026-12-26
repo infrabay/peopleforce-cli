@@ -2,6 +2,7 @@ package main
 
 import (
 	"bytes"
+	"fmt"
 	"strings"
 	"testing"
 
@@ -24,6 +25,7 @@ const testSpec = `{"openapi":"3.2.0","info":{"title":"T","version":"1"},"servers
  "application/json":{"schema":{"type":"object","properties":{"url":{"type":"string"}}}},
  "multipart/form-data":{"schema":{"type":"object","properties":{
   "file":{"contentMediaType":"application/pdf"},"either":{"oneOf":[{"type":"string"},{"contentMediaType":"application/octet-stream"}]}}}}}},"responses":{}}},
+"/plain":{"get":{"summary":"Plain","parameters":[{"name":"ids","in":"query","explode":false,"schema":{"type":"array","items":{"type":"integer"}}}],"responses":{}}},
 "/empty":{"post":{"summary":"Empty","responses":{}}}}}`
 
 // pickUpload resolves the one ambiguity of testSpec, so that each case can
@@ -33,13 +35,18 @@ const pickUpload = `
 
 func compileTest(t *testing.T, overrides string) (map[string]registry.Op, error) {
 	t.Helper()
+	return compileSpec(t, testSpec, overrides, "")
+}
+
+func compileSpec(t *testing.T, spec, overrides, namespace string) (map[string]registry.Op, error) {
+	t.Helper()
 	var ov overridesFile
 	dec := yaml.NewDecoder(bytes.NewReader([]byte("operations:" + overrides)))
 	dec.KnownFields(true)
 	if err := dec.Decode(&ov); err != nil {
 		t.Fatal(err)
 	}
-	doc, err := libopenapi.NewDocument([]byte(testSpec))
+	doc, err := libopenapi.NewDocument([]byte(spec))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -47,7 +54,7 @@ func compileTest(t *testing.T, overrides string) (map[string]registry.Op, error)
 	if err != nil {
 		t.Fatal(err)
 	}
-	_, ops, err := compile(&model.Model, ov)
+	_, ops, err := compile(&model.Model, ov, namespace)
 	byKey := map[string]registry.Op{}
 	for _, op := range ops {
 		byKey[op.Method+" "+op.Path] = op
@@ -87,6 +94,9 @@ func TestCompile(t *testing.T) {
 	}
 	if q := query["fields[]"]; q.Flag != "include-fields" || !q.Repeatable {
 		t.Errorf("fields[] = %+v, want the overridden flag on an added parameter", q)
+	}
+	if q := ops["GET /plain"].Query[0]; q.WireName != "ids[]" || q.Flag != "ids" || q.Type != registry.TypeInteger || !q.Repeatable {
+		t.Errorf("ids = %+v, want an array declared without brackets to become ids[]", q)
 	}
 	if !query["page"].Required || !ops["GET /things"].Paginated {
 		t.Errorf("page = %+v, paginated = %v", query["page"], ops["GET /things"].Paginated)
@@ -158,5 +168,48 @@ func TestCompileRejects(t *testing.T) {
 				t.Errorf("err = %v, want it to mention %q", err, tt.want)
 			}
 		})
+	}
+}
+
+// The default guard covers DELETE only, so a spec refresh must not bring in a
+// termination or a bulk write that nobody looked at.
+func TestCompileNeedsGuardDecision(t *testing.T) {
+	const spec = `{"openapi":"3.2.0","info":{"title":"T","version":"1"},"paths":{"%s":{"%s":{"summary":"S","responses":{}}}}}`
+	for _, tt := range []struct {
+		method, path string
+		guarded      bool
+	}{
+		{"post", "/people/{id}/terminate", true},
+		{"patch", "/people/bulk", true},
+		{"delete", "/bulk/rows", true},
+		{"get", "/people/bulk", false},
+		{"post", "/people/{id}/activate", false},
+	} {
+		doc := fmt.Sprintf(spec, tt.path, tt.method)
+		key := strings.ToUpper(tt.method) + " " + tt.path
+		if _, err := compileSpec(t, doc, " {}", ""); (err != nil) != tt.guarded {
+			t.Errorf("%s without a decision: err = %v", key, err)
+		}
+		for _, decision := range []bool{true, false} {
+			ops, err := compileSpec(t, doc, fmt.Sprintf(` { "%s": { destructive: %v } }`, key, decision), "")
+			if err != nil || ops[key].Destructive != decision {
+				t.Errorf("%s decided %v: destructive = %v, err = %v", key, decision, ops[key].Destructive, err)
+			}
+		}
+	}
+}
+
+func TestCompileChecksTheCommandNamespace(t *testing.T) {
+	for _, tt := range []struct{ namespace, command, want string }{
+		{"v4 ", "v4 things list", ""},
+		{"v4 ", "things list", `must start with "v4 "`},
+		{"v4 ", "v4 api list", `built-in "api" tree`},
+		{"", "v4 things list", `built-in "v4" tree`},
+	} {
+		_, err := compileSpec(t, testSpec, pickUpload+fmt.Sprintf(`
+  "GET /things": { command: %s }`, tt.command), tt.namespace)
+		if (tt.want == "") != (err == nil) || (err != nil && !strings.Contains(err.Error(), tt.want)) {
+			t.Errorf("%q in namespace %q: err = %v, want %q", tt.command, tt.namespace, err, tt.want)
+		}
 	}
 }

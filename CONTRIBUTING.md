@@ -10,7 +10,7 @@ automatically when a newer toolchain is allowed).
 ```sh
 make build            # ./peopleforce
 make test             # go vet, check-generated, go test ./...
-make generate         # spec + overrides.yaml → registry.gen.go + golden snapshot
+make generate         # specs + overrides → registries + golden snapshots
 golangci-lint run     # the linter CI runs, configured by .golangci.yml
 ```
 
@@ -28,6 +28,15 @@ access.
   `testdata/golden/commands.json`. Never edit those two files by hand: change
   the spec or the overrides and run `make generate`. CI runs
   `make check-generated` and fails when they are stale.
+- Company API v4 has its own set: `peopleforce-openapi-v4.json`,
+  `overrides-v4.yaml`, `registry_v4.gen.go` and `commands-v4.json`, built by the
+  same commands. Its curated commands start with `v4` and only read.
+  `internal/command/apiversion.go` holds what differs at run time (key, URL,
+  error texts); a command never mixes the two versions.
+- The generator fails when a non-GET path that ends in `terminate` or contains
+  `bulk` has no explicit `destructive:` in the overrides.
+- v4 array filters are sent as `ids[]=1&ids[]=2`. The spec and the docs
+  disagree about this; `queryArrayName` in `internal/gen` decides it.
 - `internal/command` builds the cobra tree from the registry and executes
   operations through `internal/httpx`; `internal/envelope` normalises the
   response shapes and `internal/output` renders them.

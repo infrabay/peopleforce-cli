@@ -8,6 +8,7 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"strings"
 
 	"github.com/spf13/cobra"
 	"github.com/spf13/pflag"
@@ -31,19 +32,19 @@ func renderValue(app *App, v any) error {
 	return output.Render(app.Stdout, envelope.Normalized{Data: data}, app.outputOptions())
 }
 
-func newAuthCommand(app *App) *cobra.Command {
+func newAuthCommand(app *App, api *apiVersion) *cobra.Command {
 	auth := newGroup("auth", "Configure and verify API credentials")
 
 	login := &cobra.Command{
 		Use:   "login --api-key <key>",
-		Short: "Save an API key to the config file",
+		Short: "Save " + api.aKey + " to the config file",
 		Long: `Saves the key into the selected profile of the config file
 (` + "$XDG_CONFIG_HOME/peopleforce/config.toml" + `). Non-interactive by design:
 the key is passed via the global --api-key flag, or read from stdin with
 --api-key - so it never appears in argv (where ps and CI logs can see it).`,
-		Example: `  peopleforce auth login --api-key "$KEY"
-  pass show peopleforce | peopleforce auth login --api-key -
-  peopleforce auth login --api-key "$KEY" --profile staging`,
+		Example: strings.ReplaceAll(`  {{LOGIN}} --api-key "$KEY"
+  pass show peopleforce | {{LOGIN}} --api-key -
+  {{LOGIN}} --api-key "$KEY" --profile staging`, "{{LOGIN}}", api.creds.Login),
 		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			key, err := app.apiKeyFlag()
@@ -85,9 +86,10 @@ the key is passed via the global --api-key flag, or read from stdin with
 			// The key must land in the profile that resolution will read back.
 			profile := app.profileName()
 			p := cfg.Profiles[profile]
-			p.APIKey = key
+			keyField, urlField := app.api.creds.Fields(&p)
+			*keyField = key
 			if app.flagAPIURL != "" {
-				p.APIURL = app.flagAPIURL
+				*urlField = app.flagAPIURL
 			}
 			cfg.Profiles[profile] = p
 			if err := config.Save(cfg); err != nil {
@@ -106,11 +108,11 @@ the key is passed via the global --api-key flag, or read from stdin with
 probes the API with a cheap request. Exit code 0 when authenticated,
 3 when the key is missing or rejected, 2 when the config file itself cannot
 be read, 8 when the API cannot be reached, and otherwise the probe's own
-code (4 usually means a wrong --api-url / PEOPLEFORCE_API_URL, 6 rate limit,
+code (4 usually means a wrong --api-url / ` + api.creds.EnvURL + `, 6 rate limit,
 7 server error) — agents use this to self-diagnose.
 The JSON envelope is emitted in every case; an unreadable config reports
 "config_error" and an unreachable API "probe_error", both with
-"authenticated": false.`,
+"authenticated": false.` + api.statusNote,
 		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			r, err := app.resolveConfig()
@@ -131,24 +133,21 @@ The JSON envelope is emitted in every case; an unreadable config reports
 			result := map[string]any{
 				"profile":        r.Profile,
 				"api_key_source": r.APIKeySource,
-				"api_url":        httpx.DefaultBaseURL,
+				"api_url":        app.baseURL(r.APIURL),
 				"api_url_source": r.APIURLSource,
-			}
-			if r.APIURL != "" {
-				result["api_url"] = r.APIURL
 			}
 
 			var probeErr *ExitError
 			if r.APIKey == "" {
 				result["authenticated"] = false
 				probeErr = &ExitError{Code: ExitAuth, Type: "auth",
-					Message: "no API key configured: set " + config.EnvAPIKey + " or run `peopleforce auth login`"}
+					Message: "no " + app.api.keyName + " configured: set " + app.api.creds.EnvKey + " or run `" + app.api.creds.Login + "`" + app.v4KeyHint()}
 			} else {
 				client, err := app.client()
 				if err != nil {
 					return err
 				}
-				resp, err := client.Do(context.Background(), httpx.Request{Method: "GET", Path: "/calendars"})
+				resp, err := client.Do(context.Background(), httpx.Request{Method: "GET", Path: app.api.probe})
 				if err != nil {
 					// Same promise as the config-error path: the envelope is
 					// emitted even when the probe cannot reach the API. The
@@ -158,14 +157,22 @@ The JSON envelope is emitted in every case; an unreadable config reports
 					if renderErr := renderValue(app, result); renderErr != nil {
 						return renderErr
 					}
-					return wrapTransport(err)
+					return app.wrapTransport(err)
 				}
 				result["probe_status"] = resp.Status
 				result["authenticated"] = resp.Status >= 200 && resp.Status < 300
 				switch {
+				case app.api == &apiV4 && resp.Status >= 200 && resp.Status <= 299:
+					app.probePeople(client, result)
+				case app.api == &apiV4:
+					probeErr = app.classifyResponse(resp)
+					if resp.Status == 404 { // roles cannot hide the probe's list
+						probeErr.Message = "not found (HTTP 404): check the v4 API URL, " + app.baseURL(r.APIURL)
+					}
+					probeErr.Message += fmt.Sprintf(" (key source: %s)", r.APIKeySource)
 				case resp.Status == 401:
 					probeErr = &ExitError{Code: ExitAuth, Type: "auth", Status: resp.Status,
-						Message: fmt.Sprintf("API key missing or invalid (HTTP 401), source: %s", r.APIKeySource)}
+						Message: fmt.Sprintf("API key missing or invalid (HTTP 401), source: %s; %s", r.APIKeySource, serviceKeyNote)}
 				case resp.Status == 403:
 					probeErr = &ExitError{Code: ExitAuth, Type: "auth", Status: resp.Status,
 						Message: fmt.Sprintf("API key recognized but access denied (HTTP 403), source: %s — "+
@@ -174,7 +181,7 @@ The JSON envelope is emitted in every case; an unreadable config reports
 				case resp.Status < 200 || resp.Status > 299:
 					// Probe failed for a non-auth reason (5xx, network path
 					// issue) — exit non-zero so agents don't read "ok".
-					probeErr = classifyResponse(resp)
+					probeErr = app.classifyResponse(resp)
 				}
 			}
 
@@ -229,15 +236,27 @@ type flagInfo struct {
 	Usage   string `json:"usage,omitempty"`
 }
 
-func newCommandsCommand(app *App, root *cobra.Command) *cobra.Command {
+func (c *commandInfo) addFlag(f *pflag.Flag) {
+	c.Flags = append(c.Flags, flagInfo{
+		Name: f.Name, Type: f.Value.Type(), Default: f.DefValue, Usage: f.Usage,
+	})
+}
+
+func newCommandsCommand(app *App, root *cobra.Command, path string) *cobra.Command {
 	return &cobra.Command{
 		Use:   "commands",
 		Short: "Dump the entire command tree as JSON (agent onboarding, one call)",
 		Long: `Prints every command, flag, and example in one JSON document so an agent
-can learn the full CLI surface in a single call instead of many --help round-trips.`,
+can learn the full CLI surface in a single call instead of many --help round-trips.
+
+` + "`peopleforce commands`" + ` leaves out the commands under ` + "`peopleforce v4`" + `, which need a
+different key; ` + "`peopleforce v4 commands`" + ` prints those.`,
 		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
-			return renderValue(app, dumpCommand(root, "peopleforce"))
+			tree := dumpCommand(root, path)
+			// The global flags, which a dump of the v4 tree alone would lack.
+			root.InheritedFlags().VisitAll(tree.addFlag)
+			return renderValue(app, tree)
 		},
 	}
 }
@@ -250,14 +269,13 @@ func dumpCommand(c *cobra.Command, path string) commandInfo {
 		Use:      c.Use,
 		Examples: c.Example,
 	}
-	collect := func(f *pflag.Flag) {
-		info.Flags = append(info.Flags, flagInfo{
-			Name: f.Name, Type: f.Value.Type(), Default: f.DefValue, Usage: f.Usage,
-		})
-	}
-	c.LocalFlags().VisitAll(collect)
+	c.LocalFlags().VisitAll(info.addFlag)
 	for _, sub := range c.Commands() {
 		if sub.Hidden || sub.Name() == "help" || sub.Name() == "completion" {
+			continue
+		}
+		if sub.Name() == "v4" { // has its own dump
+			info.Subcommands = append(info.Subcommands, commandInfo{Name: "v4", Path: path + " v4", Short: sub.Short, Use: sub.Use})
 			continue
 		}
 		info.Subcommands = append(info.Subcommands, dumpCommand(sub, path+" "+sub.Name()))
@@ -422,11 +440,12 @@ func newVersionCommand(app *App) *cobra.Command {
 		Args:  cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			return renderValue(app, map[string]any{
-				"version":      Version,
-				"commit":       Commit,
-				"spec_title":   registry.Info.SpecTitle,
-				"spec_version": registry.Info.SpecVersion,
-				"operations":   registry.Info.OpCount,
+				"version":       Version,
+				"commit":        Commit,
+				"spec_title":    registry.Info.SpecTitle,
+				"spec_version":  registry.Info.SpecVersion,
+				"operations":    registry.Info.OpCount,
+				"v4_operations": registry.InfoV4.OpCount,
 			})
 		},
 	}

@@ -23,14 +23,16 @@ func page(t *testing.T, chunks ...string) []byte {
 	return []byte(b.String())
 }
 
-const doc = `{"openapi":"3.2.0","info":{"title":"T"},"servers":[{"url":"https://app.example.com"}],` +
+const v3Base = "/api/public/v3"
+
+const doc = `"bundled":{"openapi":"3.2.0","info":{"title":"T"},"servers":[{"url":"https://app.example.com"}],` +
 	`"paths":{"/api/public/v3/b/{id}":{"delete":{"summary":"say \"hi\" <b>"},"get":{"x":9007199254740993}},` +
 	`"/api/public/v3/a":{"get":{}}},"components":{"schemas":{"S":{"$ref":"#/components/schemas/S"},"P":{"example":"$$100"}}}}`
 
 func TestConvert(t *testing.T) {
 	// The document is cut mid-string across chunks, between unrelated rows.
 	cut := strings.Index(doc, "say") + 2
-	got, ops, err := convert(page(t, `1:["$","div"]`+"\n2:["+doc[:cut], doc[cut:]+"]\n3:null"), 3)
+	got, ops, err := convert(page(t, `1:["$","div"]`+"\n2:[{"+doc[:cut], doc[cut:]+"}]\n3:null"), v3Base, 3)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -54,6 +56,19 @@ func TestConvert(t *testing.T) {
 	}
 }
 
+// v4 pages put "info" first in the document, and "openapi" near the end.
+func TestConvertV4(t *testing.T) {
+	const v4doc = `{"payload":{"bundled":{"info":{"title":"T"},"paths":{"/api/v4/people":{"get":{}}},` +
+		`"servers":[{"url":"https://app.example.com"}],"openapi":"3.2.0"}}}`
+	got, ops, err := convert(page(t, v4doc), "/api/v4", 1)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if ops != 1 || !strings.Contains(string(got), `"/people": {`) || !strings.Contains(string(got), `"url": "https://app.example.com/api/v4"`) {
+		t.Errorf("ops = %d, output:\n%s", ops, got)
+	}
+}
+
 func TestConvertRejects(t *testing.T) {
 	for name, tt := range map[string]struct {
 		html   []byte
@@ -70,7 +85,7 @@ func TestConvertRejects(t *testing.T) {
 		"foreign path":     {page(t, strings.Replace(doc, "/api/public/v3/a", "/api/v4/a", 1)), 1, "/api/v4/a"},
 	} {
 		t.Run(name, func(t *testing.T) {
-			_, _, err := convert(tt.html, tt.minOps)
+			_, _, err := convert(tt.html, v3Base, tt.minOps)
 			if err == nil || !strings.Contains(err.Error(), tt.want) {
 				t.Errorf("err = %v, want it to mention %q", err, tt.want)
 			}

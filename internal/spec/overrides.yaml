@@ -7,7 +7,8 @@
 # Fields per operation:
 #   command:      space-separated CLI command path; omit to leave the op
 #                 reachable only via `peopleforce api call`
-#   destructive:  override the default guard (default: true for DELETE)
+#   destructive:  override the default guard (default: true for DELETE);
+#                 mandatory for terminations and bulk writes
 #   description:  replaces the operation description
 #   content_type: request encoding, when the spec declares several or no
 #                 longer documents the one the CLI sends
@@ -90,6 +91,12 @@ operations:
   "PATCH /employees/positions/bulk":
     destructive: true
   "PATCH /employees/salaries/bulk":
+    destructive: true
+  # The generator wants an explicit decision for every bulk write. Creating
+  # timesheet entries overwrites nothing.
+  "POST /time/timesheet_entries/bulk":
+    destructive: false
+  "DELETE /time/timesheet_entries/bulk":
     destructive: true
   "GET /employees/terminated":
     command: employees terminated

@@ -1,7 +1,7 @@
-// Command gen compiles the vendored PeopleForce OpenAPI spec plus
-// overrides.yaml into the static registry the binary ships with
-// (internal/registry/registry.gen.go) and a golden snapshot
-// (testdata/golden/commands.json) that CI diffs on spec updates.
+// Command gen compiles the vendored PeopleForce OpenAPI specs (Company API v3
+// and v4), each plus its overrides file, into the static registries the binary
+// ships with (internal/registry/*.gen.go) and golden snapshots
+// (testdata/golden/*.json) that CI diffs on spec updates.
 //
 // Run from the repo root:
 //
@@ -19,6 +19,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"sort"
 	"strings"
 
@@ -70,20 +71,50 @@ type fieldOverride struct {
 	Add bool `yaml:"add"`
 }
 
+// target is one API version: its inputs, its outputs and the names of the
+// generated variables.
+type target struct {
+	spec, overrides, out, golden string
+	infoVar, opsVar              string
+	// namespace prefixes every curated command of this version.
+	namespace string
+}
+
+var targets = []target{
+	{
+		spec:      "internal/spec/peopleforce-openapi.json",
+		overrides: "internal/spec/overrides.yaml",
+		out:       "internal/registry/registry.gen.go",
+		golden:    "testdata/golden/commands.json",
+		infoVar:   "Info", opsVar: "Ops",
+	},
+	{
+		spec:      "internal/spec/peopleforce-openapi-v4.json",
+		overrides: "internal/spec/overrides-v4.yaml",
+		out:       "internal/registry/registry_v4.gen.go",
+		golden:    "testdata/golden/commands-v4.json",
+		infoVar:   "InfoV4", opsVar: "OpsV4",
+		namespace: "v4 ",
+	},
+}
+
 func main() {
 	root := flag.String("root", ".", "repository root")
 	flag.Parse()
+	for _, t := range targets {
+		generate(*root, t)
+	}
+}
 
-	specPath := filepath.Join(*root, "internal/spec/peopleforce-openapi.json")
-	overridesPath := filepath.Join(*root, "internal/spec/overrides.yaml")
-	outPath := filepath.Join(*root, "internal/registry/registry.gen.go")
-	goldenPath := filepath.Join(*root, "testdata/golden/commands.json")
+func generate(root string, t target) {
+	outPath := filepath.Join(root, t.out)
+	goldenPath := filepath.Join(root, t.golden)
 
-	specBytes, err := os.ReadFile(specPath)
+	specBytes, err := os.ReadFile(filepath.Join(root, t.spec))
 	if err != nil {
 		log.Fatalf("reading spec: %v", err)
 	}
-	ovBytes, err := os.ReadFile(overridesPath)
+	ovBytes, err := os.ReadFile(filepath.Join(root, t.overrides))
 	if err != nil {
 		log.Fatalf("reading overrides: %v", err)
 	}
@@ -94,26 +125,26 @@ func main() {
 	dec := yaml.NewDecoder(bytes.NewReader(ovBytes))
 	dec.KnownFields(true)
 	if err := dec.Decode(&overrides); err != nil {
-		log.Fatalf("parsing overrides.yaml: %v", err)
+		log.Fatalf("parsing %s: %v", t.overrides, err)
 	}
 
 	doc, err := libopenapi.NewDocument(specBytes)
 	if err != nil {
-		log.Fatalf("parsing spec: %v", err)
+		log.Fatalf("parsing %s: %v", t.spec, err)
 	}
 	model, err := doc.BuildV3Model()
 	if err != nil {
 		log.Fatalf("building v3 model: %v", err)
 	}
 
-	meta, ops, err := compile(&model.Model, overrides)
+	meta, ops, err := compile(&model.Model, overrides, t.namespace)
 	if err != nil {
-		log.Fatalf("compiling registry: %v", err)
+		log.Fatalf("compiling %s with %s: %v", t.spec, t.overrides, err)
 	}
 
-	src, err := emit(meta, ops)
+	src, err := emit(t, meta, ops)
 	if err != nil {
-		log.Fatalf("emitting registry.gen.go: %v", err)
+		log.Fatalf("emitting %s: %v", t.out, err)
 	}
 	if err := os.WriteFile(outPath, src, 0o644); err != nil {
 		log.Fatalf("writing %s: %v", outPath, err)
@@ -144,7 +175,7 @@ func main() {
 
 var methodOrder = []string{"GET", "POST", "PUT", "PATCH", "DELETE"}
 
-func compile(model *v3.Document, overrides overridesFile) (registry.Meta, []registry.Op, error) {
+func compile(model *v3.Document, overrides overridesFile, namespace string) (registry.Meta, []registry.Op, error) {
 	meta := registry.Meta{
 		SpecTitle:   model.Info.Title,
 		SpecVersion: model.Info.Version,
@@ -173,6 +204,9 @@ func compile(model *v3.Document, overrides overridesFile) (registry.Meta, []regi
 			if _, ok := overrides.Operations[key]; ok {
 				usedOverrides[key] = true
 			}
+			if ov.Destructive == nil && needsGuardDecision(method, path) {
+				return meta, nil, fmt.Errorf("%s: terminations and bulk writes need an explicit destructive: true or false in the overrides", key)
+			}
 			op, err := compileOp(method, path, item, specOp, ov)
 			if err != nil {
 				return meta, nil, fmt.Errorf("%s: %w", key, err)
@@ -190,7 +224,7 @@ func compile(model *v3.Document, overrides overridesFile) (registry.Meta, []regi
 	}
 	if len(unknown) > 0 {
 		sort.Strings(unknown)
-		return meta, nil, fmt.Errorf("overrides.yaml references unknown operations:\n  %s",
+		return meta, nil, fmt.Errorf("the overrides reference unknown operations:\n  %s",
 			strings.Join(unknown, "\n  "))
 	}
 
@@ -206,7 +240,7 @@ func compile(model *v3.Document, overrides overridesFile) (registry.Meta, []regi
 		if prev, dup := seen[op.Command]; dup {
 			return meta, nil, fmt.Errorf("command %q mapped to both %s and %s", op.Command, prev, key)
 		}
-		if err := checkReservedCommand(op.Command); err != nil {
+		if err := checkReservedCommand(op.Command, namespace); err != nil {
 			return meta, nil, fmt.Errorf("%s: %w", key, err)
 		}
 		seen[op.Command] = key
@@ -215,13 +249,36 @@ func compile(model *v3.Document, overrides overridesFile) (registry.Meta, []regi
 		for other := range seen {
 			if cmd != other && strings.HasPrefix(other, cmd+" ") {
 				return meta, nil, fmt.Errorf("command %q is both a leaf (%s) and the prefix of %q; "+
-					"rename one in overrides.yaml", cmd, seen[cmd], other)
+					"rename one in the overrides", cmd, seen[cmd], other)
 			}
 		}
 	}
 
 	meta.OpCount = len(ops)
 	return meta, ops, nil
+}
+
+// needsGuardDecision reports whether an operation is too far-reaching for the
+// default guard (--yes for DELETE only): a spec refresh that adds one must not
+// ship it unguarded just because nobody looked.
+func needsGuardDecision(method, path string) bool {
+	return method != "GET" && (strings.HasSuffix(path, "terminate") || strings.Contains(path, "bulk"))
+}
+
+// queryArrayName returns the wire name of an array query parameter. API v4
+// declares arrays without brackets (ids, style form, explode false), while its
+// parameter descriptions show ids[]=1&ids[]=2, which is also what v3 takes.
+//
+// This is the only place that decides it. If the v4 API turns out to want
+// ids=1,2, return name unchanged. The flags then take one unchecked
+// comma-separated value (--ids 1,2), and of a repeated flag only the last value
+// is sent, so also change the "fields[]" key and the examples in
+// overrides-v4.yaml, the examples in the docs, and the v4 array tests.
+func queryArrayName(name string) string {
+	if strings.HasSuffix(name, "[]") {
+		return name
+	}
+	return name + "[]"
 }
 
 var pathParamRe = regexp.MustCompile(`\{([^}]+)\}`)
@@ -271,6 +328,9 @@ func compileOp(method, path string, item *v3.PathItem, specOp *v3.Operation, ov 
 	}
 	for _, name := range order {
 		p := params[name]
+		if s := schemaOf(p.Schema); s != nil && slices.Contains(s.Type, "array") {
+			name = queryArrayName(name)
+		}
 		// A repeatable flag takes one element at a time, so its type and enum
 		// are those of the array's items.
 		repeatable := strings.HasSuffix(name, "[]")
@@ -550,7 +610,7 @@ func requestMedia(specOp *v3.Operation, want string) (string, *v3.MediaType, err
 		}
 		return "", nil, fmt.Errorf("content_type %q is none of the declared ones", want)
 	case len(bodies) > 1:
-		return "", nil, fmt.Errorf("the spec declares %d request content types; pick one with content_type in overrides.yaml", len(bodies))
+		return "", nil, fmt.Errorf("the spec declares %d request content types; pick one with content_type in the overrides", len(bodies))
 	}
 	return bodies[0].name, bodies[0].media, nil
 }
@@ -780,7 +840,7 @@ func flagName(wire string) string {
 var reservedCommandRoots = map[string]bool{
 	"api": true, "auth": true, "config": true, "skill": true,
 	"commands": true, "version": true, "agents-md": true,
-	"help": true, "completion": true,
+	"help": true, "completion": true, "v4": true,
 }
 
 // reservedCommandPaths are individual built-ins mounted inside a group that
@@ -789,13 +849,17 @@ var reservedCommandPaths = map[string]bool{
 	"employees bulk-update": true,
 }
 
-func checkReservedCommand(command string) error {
+func checkReservedCommand(command, namespace string) error {
+	command, ok := strings.CutPrefix(command, namespace)
+	if !ok {
+		return fmt.Errorf("command %q must start with %q", command, namespace)
+	}
 	if reservedCommandPaths[command] {
-		return fmt.Errorf("command %q is mounted by the CLI itself; rename it in overrides.yaml", command)
+		return fmt.Errorf("command %q is mounted by the CLI itself; rename it in the overrides", command)
 	}
 	root, _, _ := strings.Cut(command, " ")
 	if reservedCommandRoots[root] {
-		return fmt.Errorf("command %q lives under the built-in %q tree; rename it in overrides.yaml", command, root)
+		return fmt.Errorf("command %q lives under the built-in %q tree; rename it in the overrides", command, root)
 	}
 	return nil
 }
@@ -813,10 +877,10 @@ func checkFlagCollisions(op *registry.Op, body map[string]fieldOverride) error {
 	seen := map[string]string{}
 	claim := func(flag, what string) error {
 		if reservedFlags[flag] {
-			return fmt.Errorf("%s flag --%s collides with a reserved global flag; rename it in overrides.yaml", what, flag)
+			return fmt.Errorf("%s flag --%s collides with a reserved global flag; rename it in the overrides", what, flag)
 		}
 		if prev, dup := seen[flag]; dup {
-			return fmt.Errorf("flag --%s derived for both %s and %s; disambiguate in overrides.yaml", flag, prev, what)
+			return fmt.Errorf("flag --%s derived for both %s and %s; disambiguate in the overrides", flag, prev, what)
 		}
 		seen[flag] = what
 		return nil
@@ -840,15 +904,15 @@ func checkFlagCollisions(op *registry.Op, body map[string]fieldOverride) error {
 }
 
 // emit renders the registry as formatted Go source.
-func emit(meta registry.Meta, ops []registry.Op) ([]byte, error) {
+func emit(t target, meta registry.Meta, ops []registry.Op) ([]byte, error) {
 	var b bytes.Buffer
-	fmt.Fprintf(&b, `// Code generated by internal/gen from internal/spec/peopleforce-openapi.json. DO NOT EDIT.
+	fmt.Fprintf(&b, `// Code generated by internal/gen from %s. DO NOT EDIT.
 package registry
 
-var Info = Meta{SpecTitle: %q, SpecVersion: %q, BaseURL: %q, OpCount: %d}
+var %s = Meta{SpecTitle: %q, SpecVersion: %q, BaseURL: %q, OpCount: %d}
 
-var Ops = []Op{
-`, meta.SpecTitle, meta.SpecVersion, meta.BaseURL, meta.OpCount)
+var %s = []Op{
+`, t.spec, t.infoVar, meta.SpecTitle, meta.SpecVersion, meta.BaseURL, meta.OpCount, t.opsVar)
 
 	for _, op := range ops {
 		b.WriteString("\t{\n")

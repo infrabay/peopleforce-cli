@@ -5,7 +5,12 @@ This environment has `peopleforce` — a CLI for the PeopleForce HR API
 
 - Auth: `PEOPLEFORCE_API_KEY` env var; check with `peopleforce auth status`.
   401 = key missing/invalid; 403 = key recognized but refused, usually an IP
-  outside the PeopleForce allowlist rather than a bad key.
+  outside the PeopleForce allowlist rather than a bad key (on v4: a missing
+  role permission).
+- If only `PEOPLEFORCE_V4_API_KEY` is set (a service account key), use the
+  `peopleforce v4 ...` commands: `v4 auth status`, `v4 commands`,
+  `v4 people list`, `v4 api call`. The key sees only what its roles allow, so
+  missing people or fields can mean missing permission, not missing data.
 - Output: JSON on stdout, always `{"data": ..., "meta": {...}}`; errors as
   JSON on stderr. Exit codes: 0 ok, 2 usage, 3 auth, 4 not found,
   5 validation, 6 rate-limit, 7 server, 8 network, 9 a write whose

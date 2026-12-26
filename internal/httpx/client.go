@@ -18,6 +18,10 @@ import (
 // DefaultBaseURL is the public API server from the OpenAPI spec.
 const DefaultBaseURL = "https://app.peopleforce.io/api/public/v3"
 
+// DefaultBaseURLV4 is the Company API v4 server, which takes service account
+// keys only.
+const DefaultBaseURLV4 = "https://app.peopleforce.io/api/v4"
+
 // authHeader carries the API key. It is not one of the headers net/http
 // strips on a cross-origin redirect, so checkRedirect does it.
 const authHeader = "X-API-KEY"
@@ -43,7 +47,7 @@ type Client struct {
 // substituted (values path-escaped by the caller via BuildPath).
 type Request struct {
 	Method      string
-	Path        string // e.g. "/employees/123" — sent verbatim
+	Path        string // e.g. "/employees/123" — sent verbatim, and may carry a query string
 	Query       []QueryPair
 	Body        []byte
 	ContentType string // required when Body != nil
@@ -84,7 +88,11 @@ func (c *Client) URL(req Request) string {
 	base := strings.TrimSuffix(c.baseURL(), "/")
 	u := base + req.Path
 	if q := EncodeQuery(req.Query); q != "" {
-		u += "?" + q
+		sep := "?"
+		if strings.Contains(req.Path, "?") { // a raw `api call` target
+			sep = "&"
+		}
+		u += sep + q
 	}
 	return u
 }
