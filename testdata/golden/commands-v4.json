@@ -1566,7 +1566,8 @@
         "id"
       ],
       "body_kind": "none",
-      "envelope": "single"
+      "envelope": "single",
+      "destructive": true
     },
     {
       "command": "v4 people assets",

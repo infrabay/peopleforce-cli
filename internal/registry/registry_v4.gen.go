@@ -633,6 +633,7 @@ var OpsV4 = []Op{
 		PathParams:  []string{"id"},
 		BodyKind:    "none",
 		Envelope:    "single",
+		Destructive: true,
 	},
 	{
 		Command:     "v4 people assets",

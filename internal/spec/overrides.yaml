@@ -56,6 +56,8 @@ operations:
       favourite_colour: { skip: true }
       languages: { skip: true }
       shirt_size: { skip: true }
+      # Lets the person sign in to PeopleForce.
+      access: { guarded: true }
     examples:
       - peopleforce employees create --input @new-employee.json
       - peopleforce employees create --set first_name=Jane --set last_name=Doe --set email=jane@corp.co
@@ -131,8 +133,10 @@ operations:
       comment: { required: false }
     examples:
       - peopleforce employees terminate 123 --effective-from 2026-08-01 --termination-type-id 1 --termination-reason-id 4 --eligible-for-rehire --dry-run
+  # The counterpart of a termination: it brings the person back.
   "POST /employees/{id}/activate":
     command: employees activate
+    destructive: true
   "PUT /employees/{id}/update_avatar":
     command: employees update-avatar
     body:

@@ -44,6 +44,8 @@ operations:
     command: v4 people lifecycles
   "POST /people/{id}/terminate":
     destructive: true
+  "POST /people/{id}/activate":
+    destructive: true
 
   # ── leave ──────────────────────────────────────────────────────────────
   "GET /leave_requests":

@@ -22,8 +22,9 @@ This environment has `peopleforce` — a CLI for the PeopleForce HR API
 - Filter output in-process: `--jq '.data[] | {id, email}'` or `--fields id,email`.
 - Lists: `--page N` or `--all` (auto-paginate, `--max-pages` cap).
 - Mutations: `--set key=value`, `--set key:=json`, `--input @file.json`;
-  preview with `--dry-run`. Destructive ops need `--yes`, and so do employee
-  updates that set `access` or a termination field, `api call` writes that
+  preview with `--dry-run`. Destructive ops need `--yes`, and so do
+  `employees create` with `access`, employee updates that set `access` or a
+  termination field, `api call` writes that
   `api ops` does not list, and writes with a slash or backslash in an ID: ask
   the user before adding it.
 

@@ -172,7 +172,7 @@ func TestCompileRejects(t *testing.T) {
 }
 
 // The default guard covers DELETE only, so a spec refresh must not bring in a
-// termination or a bulk write that nobody looked at.
+// termination, an activation or a bulk write that nobody looked at.
 func TestCompileNeedsGuardDecision(t *testing.T) {
 	const spec = `{"openapi":"3.2.0","info":{"title":"T","version":"1"},"paths":{"%s":{"%s":{"summary":"S","responses":{}}}}}`
 	for _, tt := range []struct {
@@ -183,7 +183,8 @@ func TestCompileNeedsGuardDecision(t *testing.T) {
 		{"patch", "/people/bulk", true},
 		{"delete", "/bulk/rows", true},
 		{"get", "/people/bulk", false},
-		{"post", "/people/{id}/activate", false},
+		{"post", "/people/{id}/activate", true},
+		{"post", "/people/{id}/positions", false},
 	} {
 		doc := fmt.Sprintf(spec, tt.path, tt.method)
 		key := strings.ToUpper(tt.method) + " " + tt.path

@@ -99,7 +99,7 @@ peopleforce v4 api call GET '/perform/objectives?states[]=opened' --all
   Service account keys have no IP allowlist.
 - Curated v4 commands only read (people, leave, departments, divisions,
   locations, job-titles, job-levels, work-types). Writes go through
-  `v4 api call`; preview with `--dry-run`. A termination needs `--yes`.
+  `v4 api call`; preview with `--dry-run`. A termination or an activation needs `--yes`.
 - With `v4 api call ... --all` the start page is `--page N`, not `page=` in the
   path. When resuming, keep the same `--per-page` / `per_page`.
 - v4 timestamps are ISO 8601. In an `api call` path use `Z` or `%2B02:00`.
@@ -237,11 +237,12 @@ take `YYYY-MM-DD`.
 - Always preview mutations first with `--dry-run` (prints method/URL/body,
   sends nothing). `auth login --dry-run` names the profile and config path
   and never prints the key.
-- Guarded operations (deletes, `employees terminate`, `webhooks create` and
-  the `/employees/.../bulk` PATCHes) require `--yes` in non-interactive mode — there are no interactive prompts without a TTY.
+- Guarded operations (deletes, `employees terminate` and `activate`,
+  `webhooks create` and the `/employees/.../bulk` PATCHes) require `--yes` in non-interactive mode — there are no interactive prompts without a TTY.
 - An employee update that sets `access` or a termination field (`--set`,
   `--input`, `bulk-update`, `api call`) can lock out or terminate the person,
-  so it needs `--yes` too; `api describe PUT /employees/{id}` lists these
+  so it needs `--yes` too, and so does `employees create` with `access`, which
+  lets the person sign in; `api describe PUT /employees/{id}` lists these
   `guarded_fields`. `--dry-run` works without it. Do not add `--yes` just because a command exited 2:
   tell the user what it would do and ask first. To terminate someone, use
   `employees terminate`.

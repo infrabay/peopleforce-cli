@@ -156,7 +156,7 @@ With one key and one role per person, that affects nobody else.
   `people_error` and means that check failed.
 - **Curated commands only read**: people, leave requests and balances,
   departments, divisions, locations, job titles, job levels and work types.
-  Writes go through `v4 api call`; a termination and every DELETE need `--yes`.
+  Writes go through `v4 api call`; a termination, an activation and every DELETE need `--yes`.
 - **Pages**: `--per-page` sets the page size, and `meta` has `per_page` instead
   of `items`. `meta.pages` and `meta.count` mirror v4's `total_pages` and
   `total_count`. `v4 api call GET ... --all` follows the same truncation
@@ -191,11 +191,12 @@ With one key and one role per person, that affects nobody else.
   request is sent. Integers keep every digit, beyond 2^53 too.
 - Other formats: `--output table` (humans), `--output ndjson` (streaming).
 - Never interactive without a TTY. Guarded operations (deletes,
-  `employees terminate`, `webhooks create` and the `/employees/.../bulk`
-  PATCHes) require `--yes`. So do an employee update that sets `access` or a
-  termination field, whether through `--set`, `--input`, `bulk-update` or
-  `api call` (`api describe PUT /employees/{id}` lists them as
-  `guarded_fields`), an `api call` write that `api ops` does not list, and any
+  `employees terminate` and `activate`, `webhooks create` and the
+  `/employees/.../bulk` PATCHes) require `--yes`. So do `employees create` with
+  `access`, an employee update that sets `access` or a termination field,
+  whether through `--set`, `--input`, `bulk-update` or `api call`
+  (`api describe PUT /employees/{id}` lists them as `guarded_fields`), an
+  `api call` write that `api ops` does not list, and any
   write with an encoded slash (`%2F`, `%5C`) in its path, such as an ID `1/2`.
   Without `--yes` they exit 2 and send nothing; on a terminal they ask first.
   Every mutation supports `--dry-run`, which needs no `--yes`,

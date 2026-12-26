@@ -100,12 +100,31 @@ func TestWritesThatDropDataNeedYes(t *testing.T) {
 	}
 }
 
+// Both can let a person sign in to PeopleForce.
+func TestGivingAccessNeedsYes(t *testing.T) {
+	srv, rec := recordingServer(t)
+	person := []string{"employees", "create", "--set", "first_name=J", "--set", "last_name=D", "--set", "email=j@example.com"}
+	for _, args := range [][]string{
+		append(person[:len(person):len(person)], "--access"),
+		append(person[:len(person):len(person)], "--set", "access:=true"),
+		{"employees", "create", "--input", `{"first_name":"J","last_name":"D","access":true}`},
+		{"api", "call", "POST", "/employees", "--set", "access:=true"},
+	} {
+		wantGuarded(t, srv.URL, rec, "sets access", args...)
+	}
+	wantGuarded(t, srv.URL, rec, "is destructive", "employees", "activate", "1")
+	wantGuarded(t, srv.URL, rec, "is destructive", "api", "call", "POST", "/employees/1/activate")
+
+	t.Setenv("PEOPLEFORCE_V4_API_KEY", "k")
+	wantGuarded(t, srv.URL, rec, "is destructive", "v4", "api", "call", "POST", "/people/1/activate")
+}
+
 func TestOrdinaryUpdatesNeedNoYes(t *testing.T) {
 	srv, rec := recordingServer(t)
 	for _, args := range [][]string{
 		{"employees", "update", "1", "--set", "middle_name=termination_reason_id"},
 		{"employees", "update", "1", "--middle-name", "access"},
-		{"employees", "create", "--set", "first_name=J", "--set", "last_name=D", "--set", "email=j@example.com", "--set", "access:=true"},
+		{"employees", "create", "--set", "first_name=J", "--set", "last_name=D", "--set", "email=j@example.com"},
 		{"api", "call", "PUT", "/employees/1?note=termination_reason_id", "--set", "middle_name=M"},
 		{"api", "call", "PUT", "/teams/1", "--set", "access=x"},
 	} {

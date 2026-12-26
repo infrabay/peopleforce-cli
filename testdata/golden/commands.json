@@ -1318,6 +1318,9 @@
       ],
       "body_kind": "json",
       "envelope": "single",
+      "guarded_fields": [
+        "access"
+      ],
       "examples": [
         "peopleforce employees create --input @new-employee.json",
         "peopleforce employees create --set first_name=Jane --set last_name=Doe --set email=jane@corp.co"
@@ -2869,7 +2872,8 @@
         "id"
       ],
       "body_kind": "none",
-      "envelope": "single"
+      "envelope": "single",
+      "destructive": true
     },
     {
       "method": "GET",

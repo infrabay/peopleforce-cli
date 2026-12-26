@@ -205,7 +205,7 @@ func compile(model *v3.Document, overrides overridesFile, namespace string) (reg
 				usedOverrides[key] = true
 			}
 			if ov.Destructive == nil && needsGuardDecision(method, path) {
-				return meta, nil, fmt.Errorf("%s: terminations and bulk writes need an explicit destructive: true or false in the overrides", key)
+				return meta, nil, fmt.Errorf("%s: terminations, activations and bulk writes need an explicit destructive: true or false in the overrides", key)
 			}
 			op, err := compileOp(method, path, item, specOp, ov)
 			if err != nil {
@@ -262,7 +262,7 @@ func compile(model *v3.Document, overrides overridesFile, namespace string) (reg
 // default guard (--yes for DELETE only): a spec refresh that adds one must not
 // ship it unguarded just because nobody looked.
 func needsGuardDecision(method, path string) bool {
-	return method != "GET" && (strings.HasSuffix(path, "terminate") || strings.Contains(path, "bulk"))
+	return method != "GET" && (strings.HasSuffix(path, "terminate") || strings.HasSuffix(path, "activate") || strings.Contains(path, "bulk"))
 }
 
 // queryArrayName returns the wire name of an array query parameter. API v4
