@@ -189,8 +189,10 @@ dot segments, so the request would not go where it says.`,
 			switch {
 			case method == "DELETE" || (known && op.Destructive):
 				err = app.confirmDestructive(what, isDestructive)
-			case !isReadMethod(method) && (!known || hasEncodedSlash(path)):
-				err = app.confirmDestructive(what, "is not a known API operation, so it may be destructive,")
+			case !isReadMethod(method) && hasEncodedSlash(path):
+				err = app.confirmDestructive(what, "has an encoded slash (%2F or %5C) in its path and may be destructive")
+			case !isReadMethod(method) && !known:
+				err = app.confirmDestructive(what, "is not a known API operation and may be destructive")
 			default:
 				err = app.confirmGuardedFields(what, guardedFieldsIn(op, path, body))
 			}

@@ -108,7 +108,8 @@ it.
   PATCHes) require `--yes`. So do an employee update that sets `access` or a
   termination field, whether through `--set`, `--input`, `bulk-update` or
   `api call` (`api describe PUT /employees/{id}` lists them as
-  `guarded_fields`), and an `api call` write that `api ops` does not list.
+  `guarded_fields`), and an `api call` write that `api ops` does not list or
+  that has an encoded slash (`%2F`, `%5C`) in its path.
   Without `--yes` they exit 2 and send nothing; on a terminal they ask first.
   Every mutation supports `--dry-run`, which needs no `--yes`,
   including `auth login`, whose preview names the profile and config path but

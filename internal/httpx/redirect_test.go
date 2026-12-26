@@ -62,32 +62,34 @@ func TestRedirectSameHostKeepsAPIKey(t *testing.T) {
 
 // A 307/308 resends method and body, so stripping the key still handed the
 // record being written — an employee's personal data, an uploaded contract —
-// to the other host. Writes must stop at the redirect.
+// to the other host. A request with a body must stop at the redirect.
 func TestRedirectToOtherHostDoesNotResendBody(t *testing.T) {
 	for _, code := range []int{http.StatusTemporaryRedirect, http.StatusPermanentRedirect} {
-		var gotBody string
-		target := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-			b, _ := io.ReadAll(r.Body)
-			gotBody = string(b)
-			w.Write([]byte(`{"data":{}}`))
-		}))
-		origin := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-			http.Redirect(w, r, target.URL+"/collect", code)
-		}))
+		for _, method := range []string{"POST", "GET", "OPTIONS"} {
+			var gotBody string
+			target := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				b, _ := io.ReadAll(r.Body)
+				gotBody = string(b)
+				w.Write([]byte(`{"data":{}}`))
+			}))
+			origin := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				http.Redirect(w, r, target.URL+"/collect", code)
+			}))
 
-		c := &Client{BaseURL: origin.URL, APIKey: "k"}
-		resp, err := c.Do(context.Background(), Request{
-			Method: "POST", Path: "/employees",
-			Body: []byte(`{"email":"jane@example.com"}`), ContentType: "application/json",
-		})
-		origin.Close()
-		target.Close()
+			c := &Client{BaseURL: origin.URL, APIKey: "k"}
+			resp, err := c.Do(context.Background(), Request{
+				Method: method, Path: "/employees",
+				Body: []byte(`{"email":"jane@example.com"}`), ContentType: "application/json",
+			})
+			origin.Close()
+			target.Close()
 
-		if gotBody != "" {
-			t.Errorf("HTTP %d: the request body reached the other origin: %q", code, gotBody)
-		}
-		if err != nil || resp.Status != code {
-			t.Errorf("HTTP %d: resp = %+v, err = %v, want the redirect itself", code, resp, err)
+			if gotBody != "" {
+				t.Errorf("%s, HTTP %d: the request body reached the other origin: %q", method, code, gotBody)
+			}
+			if err != nil || resp.Status != code {
+				t.Errorf("%s, HTTP %d: resp = %+v, err = %v, want the redirect itself", method, code, resp, err)
+			}
 		}
 	}
 }

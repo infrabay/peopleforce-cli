@@ -70,7 +70,7 @@ func TestTerminationAndAccessFieldsNeedYes(t *testing.T) {
 	// The registry reads %2F as a separator, and so as another operation, while
 	// the API's router may take the whole segment for the employee ID.
 	for _, path := range []string{"/employees/1%2Fupdate_avatar", "/employees/1%2fcompensations%2f5", "/employees/1%5Cx"} {
-		wantGuarded(t, srv.URL, rec, "not a known API operation", "api", "call", "PUT", path, "--set", field+"=2026-01-01")
+		wantGuarded(t, srv.URL, rec, "encoded slash", "api", "call", "PUT", path, "--set", field+"=2026-01-01")
 	}
 
 	// Rails routes PATCH to the same action, but the spec does not list it.
@@ -100,7 +100,7 @@ func TestBulkUpdateNeedsYesForTheWholeBatch(t *testing.T) {
 		{"id":3,"set":{"access":false,"termination_effective_date":"2026-01-01"}}]`
 	args := []string{"employees", "bulk-update", "--input", batch}
 	// The ordinary first record must not go out before the refusal.
-	wantGuarded(t, srv.URL, rec, "employees 2, 3 sets termination_effective_date, access and requires", args...)
+	wantGuarded(t, srv.URL, rec, "employees 2, 3 sets termination_effective_date, access, so it requires", args...)
 
 	*rec = recorded{}
 	if _, stderr, code := runCLI(t, srv.URL, "employees", "bulk-update", "--input", `{"id":1,"set":{"middle_name":"M"}}`); code != 0 || rec.method != "PUT" {

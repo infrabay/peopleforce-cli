@@ -296,7 +296,7 @@ func (a *App) confirmDestructive(what, why string) error {
 		return nil
 	}
 	if !isatty.IsTerminal(os.Stdin.Fd()) {
-		return usageErr("%s %s and requires --yes in non-interactive mode", what, why)
+		return usageErr("%s %s, so it requires --yes in non-interactive mode", what, why)
 	}
 	fmt.Fprintf(a.Stderr, "About to run %s, which %s. Type 'yes' to confirm: ", what, why)
 	var answer string

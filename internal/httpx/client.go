@@ -119,11 +119,12 @@ func (c *Client) httpClient() *http.Client {
 // http:// — would otherwise hand a full-scope HR token to whatever host the
 // redirect names.
 //
-// It also never repeats a write. A 307/308 keeps the method and resends the
-// body: to another origin that leaks the HR record itself, and on the same
-// origin it runs the write on a path that the --yes guard has not checked. A
-// 301/302/303 is followed with a GET, which is no write. The caller gets the
-// redirect itself as the response, with its status.
+// It also never repeats a write, and never sends a body to another origin. A
+// 307/308 keeps the method and resends the body: to another origin that leaks
+// the HR record itself, and on the same origin it runs the write on a path that
+// the --yes guard has not checked. A 301/302/303 is followed with a GET, which
+// is no write. The caller gets the redirect itself as the response, with its
+// status.
 func checkRedirect(req *http.Request, via []*http.Request) error {
 	if len(via) >= 10 {
 		return fmt.Errorf("stopped after 10 redirects")
@@ -132,6 +133,9 @@ func checkRedirect(req *http.Request, via []*http.Request) error {
 		return http.ErrUseLastResponse
 	}
 	if req.URL.Host != via[0].URL.Host || req.URL.Scheme != via[0].URL.Scheme {
+		if req.ContentLength != 0 { // a read can carry a body too
+			return http.ErrUseLastResponse
+		}
 		req.Header.Del(authHeader)
 	}
 	return nil
