@@ -8,12 +8,14 @@ import (
 	"fmt"
 	"io"
 	"net/url"
+	"strings"
 
 	"github.com/spf13/cobra"
 
 	"github.com/infrabay/peopleforce-cli/internal/envelope"
 	"github.com/infrabay/peopleforce-cli/internal/httpx"
 	"github.com/infrabay/peopleforce-cli/internal/output"
+	"github.com/infrabay/peopleforce-cli/internal/registry"
 )
 
 // bulkRecord is one line of bulk-update input.
@@ -60,6 +62,10 @@ and anything after the last line was not attempted: re-run with the
 remainder, not the whole file. Exit 5 means the run finished and at least
 one record failed (see the per-record report).
 
+A record that sets access or a termination_* field can lock out or terminate
+that person, so a batch with such a record requires --yes in non-interactive
+mode; without it nothing is sent (exit 2).
+
 --dry-run previews the whole batch without sending anything.`,
 		Example: `  peopleforce employees bulk-update --input @updates.jsonl
   peopleforce employees bulk-update --input @updates.jsonl --dry-run
@@ -87,10 +93,17 @@ func runBulkUpdate(app *App, inputArg string) error {
 		return usageErr("--input contains no records")
 	}
 
+	if err := confirmBulkUpdate(app, records); err != nil {
+		return err
+	}
+
 	enc := &reportEncoder{w: app.Stdout} // NDJSON: one compact line per record
 
 	if app.dryRun {
-		client := app.previewClient()
+		client, err := app.previewClient()
+		if err != nil {
+			return err
+		}
 		for _, rec := range records {
 			if err := enc.Encode(map[string]any{
 				"id":      rec.ID,
@@ -185,6 +198,26 @@ func runBulkUpdate(app *App, inputArg string) error {
 			Message: fmt.Sprintf("%d of %d updates failed (per-record report on stdout)", failCount, len(records))}
 	}
 	return nil
+}
+
+// confirmBulkUpdate applies the guard of `employees update` to the whole batch
+// before the first request, so a refusal never leaves it half applied.
+func confirmBulkUpdate(app *App, records []bulkRecord) error {
+	op, ok := registry.Find("PUT", "/employees/{id}")
+	if !ok {
+		return errors.New("internal error: PUT /employees/{id} is not in the registry")
+	}
+	var fields, ids []string
+	for _, rec := range records {
+		if found := guardedFieldsIn(op, "", rec.Set); len(found) > 0 {
+			fields = mergeFields(fields, found)
+			ids = append(ids, rec.ID.String())
+		}
+	}
+	if len(ids) > 10 {
+		ids = append(ids[:10:10], fmt.Sprintf("and %d more", len(ids)-10))
+	}
+	return app.confirmGuardedFields("bulk-update of employees "+strings.Join(ids, ", "), fields)
 }
 
 // reportEncoder writes NDJSON lines through output.EscapeC1, like every other

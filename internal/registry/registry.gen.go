@@ -1297,9 +1297,10 @@ var Ops = []Op{
 			{Name: "twitter_username", Flag: "twitter-username", Type: "string"},
 			{Name: "work_phone_number", Flag: "work-phone-number", Type: "string"},
 		},
-		BodyKind: "json",
-		Envelope: "single",
-		Examples: []string{"peopleforce employees update 123 --set middle_name=Maria"},
+		BodyKind:      "json",
+		Envelope:      "single",
+		GuardedFields: []string{"access", "termination_comment", "termination_effective_date", "termination_eligible_for_rehire", "termination_reason_id", "termination_type_id"},
+		Examples:      []string{"peopleforce employees update 123 --set middle_name=Maria"},
 	},
 	{
 		Command:    "employees activate",

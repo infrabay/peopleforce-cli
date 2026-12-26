@@ -63,7 +63,7 @@ func TestRedirectSameHostKeepsAPIKey(t *testing.T) {
 
 // A 307/308 resends method and body, so stripping the key still handed the
 // record being written — an employee's personal data, an uploaded contract —
-// to the other host. Writes must stop at a cross-origin redirect.
+// to the other host. Writes must stop at the redirect.
 func TestRedirectToOtherHostDoesNotResendBody(t *testing.T) {
 	for _, code := range []int{http.StatusTemporaryRedirect, http.StatusPermanentRedirect} {
 		var gotBody string
@@ -87,8 +87,34 @@ func TestRedirectToOtherHostDoesNotResendBody(t *testing.T) {
 		if gotBody != "" {
 			t.Errorf("HTTP %d: the request body reached the other origin: %q", code, gotBody)
 		}
-		if err == nil || !strings.Contains(err.Error(), "another origin") {
-			t.Errorf("HTTP %d: err = %v, want a refusal naming the cross-origin redirect", code, err)
+		if err == nil || !strings.Contains(err.Error(), "refusing to follow a redirect") {
+			t.Errorf("HTTP %d: err = %v, want a refusal to follow the redirect", code, err)
+		}
+	}
+}
+
+// On the same origin nothing leaks, but the write would run on a path that the
+// --yes guard has not seen: /teams/1 redirecting to /employees/1/terminate.
+func TestRedirectOnSameHostDoesNotRepeatTheWrite(t *testing.T) {
+	for _, code := range []int{http.StatusTemporaryRedirect, http.StatusPermanentRedirect} {
+		for _, method := range []string{"POST", "PUT", "PATCH", "DELETE"} {
+			var reached []string
+			srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				reached = append(reached, r.URL.Path)
+				if r.URL.Path == "/teams/1" {
+					http.Redirect(w, r, "/employees/1/terminate", code)
+				}
+			}))
+			c := &Client{BaseURL: srv.URL, APIKey: "k", MaxRetries: 2}
+			_, err := c.Do(context.Background(), Request{Method: method, Path: "/teams/1"})
+			srv.Close()
+
+			if len(reached) != 1 {
+				t.Errorf("%s, HTTP %d: requests = %q, want only the first", method, code, reached)
+			}
+			if err == nil || !strings.Contains(err.Error(), "/employees/1/terminate") {
+				t.Errorf("%s, HTTP %d: err = %v, want a refusal naming the target", method, code, err)
+			}
 		}
 	}
 }

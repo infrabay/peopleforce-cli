@@ -90,8 +90,8 @@ func TestCandidateResumeIsUploadedAsAFile(t *testing.T) {
 }
 
 // The spec lists termination_* and access among the writable employee fields.
-// As plain flags of an update they would terminate or lock out someone without
-// --yes. (--set and --input send any field, as they always did.)
+// As plain flags of an update they would make a termination or a lockout look
+// like any other edit. (--set and --input send them, with --yes: guard_test.go.)
 func TestUpdatesHaveNoTerminationOrAccessFlags(t *testing.T) {
 	for i := range registry.Ops {
 		op := &registry.Ops[i]

@@ -109,8 +109,9 @@ peopleforce api call GET '/recruitment/vacancies?page=1'
 peopleforce api call POST /working_patterns --set name="4-day week"
 ```
 
-`api call` applies the same `--yes` guard as the curated commands, and
-rejects a path with a `.` or `..` segment (exit 2).
+`api call` applies the same `--yes` guard as the curated commands, also wants
+`--yes` for a write that `api ops` does not list, and rejects a path with a `.`
+or `..` segment (exit 2).
 
 ## Common recipes
 
@@ -187,6 +188,11 @@ take `YYYY-MM-DD`.
   and never prints the key.
 - Guarded operations (deletes, `employees terminate`, `webhooks create` and
   the `/employees/.../bulk` PATCHes) require `--yes` in non-interactive mode — there are no interactive prompts without a TTY.
+- An employee update that sets `access` or a `termination_*` field (`--set`,
+  `--input`, `bulk-update`, `api call`) can lock out or terminate the person,
+  so it needs `--yes` too. Do not add `--yes` just because a command exited 2:
+  tell the user what it would do and ask first. To terminate someone, use
+  `employees terminate`.
 
 ## Pagination and limits
 

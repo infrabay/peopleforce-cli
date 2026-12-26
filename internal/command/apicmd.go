@@ -116,10 +116,13 @@ automatically. The response is normalized into the standard
 Bodies are JSON only — the few multipart endpoints (candidate/document
 uploads) have curated commands instead, see ` + "`peopleforce api ops`" + `.
 
-DELETE calls, and the operations the registry marks destructive (such as
-employees terminate), require --yes in non-interactive mode. A path with a
-"." or ".." segment, also percent-encoded, is rejected (exit 2): proxies and
-routers resolve dot segments, so the request would not go where it says.`,
+These require --yes in non-interactive mode: DELETE calls, the operations
+` + "`api ops`" + ` marks destructive (such as a termination), writes whose method and
+path it does not list, and writes that set one of the "guarded_fields" shown by
+` + "`api describe`" + `, such as termination_effective_date in an employee update. A
+path with a "." or ".." segment, also percent-encoded, is rejected (exit 2):
+proxies and routers resolve dot segments, so the request would not go where it
+says.`,
 		Example: `  peopleforce api call GET '/employees?page=2'
   peopleforce api call GET /job_levels
   peopleforce api call POST /working_patterns --set name="4-day week"
@@ -176,15 +179,23 @@ routers resolve dot segments, so the request would not go where it says.`,
 			// The registry already knows which endpoints are destructive
 			// (every DELETE, plus overrides like employees terminate), and
 			// the docs promise the guard applies to those too — so consult it
-			// rather than re-deriving the policy from the method alone.
-			destructive := method == "DELETE"
-			if op, ok := registry.Match(method, path); ok && op.Destructive {
+			// rather than re-deriving the policy from the method alone. It
+			// fails closed: a write the registry cannot place may be anything,
+			// for example the terminate endpoint of another API version or of
+			// an --api-url that stops short of /api/public/v3.
+			what := method + " " + path
+			op, known := registry.Match(method, path)
+			destructive := method == "DELETE" || (known && op.Destructive)
+			if !known && !isReadMethod(method) {
 				destructive = true
+				what += " (not a known API operation)"
 			}
 			if destructive {
-				if err := app.confirmDestructive(method + " " + path); err != nil {
+				if err := app.confirmDestructive(what); err != nil {
 					return err
 				}
+			} else if err := app.confirmGuardedFields(what, guardedFieldsIn(op, path, body)); err != nil {
+				return err
 			}
 			if app.dryRun {
 				var pretty any

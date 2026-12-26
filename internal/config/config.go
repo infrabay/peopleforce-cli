@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"strings"
 
 	"github.com/BurntSushi/toml"
 )
@@ -155,6 +156,16 @@ func Save(f File) error {
 	return os.Rename(tmp.Name(), path)
 }
 
+// CheckURL refuses a base URL with a query or a fragment. The request path is
+// appended to it, so .../employees/1/terminate?x= would swallow the path that
+// the --yes guard looked at and send the request to the terminate endpoint.
+func CheckURL(url string) error {
+	if strings.ContainsAny(url, "?#") {
+		return errors.New("the API URL must not contain ? or #")
+	}
+	return nil
+}
+
 // Resolve computes effective settings. flagKey/flagURL/flagProfile are the
 // command-line values ("" when unset).
 func Resolve(flagKey, flagURL, flagProfile string) (Resolved, error) {
@@ -211,6 +222,10 @@ func Resolve(flagKey, flagURL, flagProfile string) (Resolved, error) {
 	if flagURL != "" {
 		r.APIURL = flagURL
 		r.APIURLSource = "flag"
+	}
+
+	if err := CheckURL(r.APIURL); err != nil {
+		return r, fmt.Errorf("%w (source: %s)", err, r.APIURLSource)
 	}
 
 	// A named profile that does not exist is reported only after the higher

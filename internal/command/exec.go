@@ -35,6 +35,10 @@ func newOpCommand(app *App, op *registry.Op, verb string) *cobra.Command {
 	if op.Destructive {
 		long += "\nDestructive: requires --yes in non-interactive mode."
 	}
+	if len(op.GuardedFields) > 0 {
+		long += "\nRequires --yes in non-interactive mode when --set or --input sets one of:\n  " +
+			strings.Join(op.GuardedFields, "\n  ")
+	}
 
 	cmd := &cobra.Command{
 		Use:     use,
@@ -193,10 +197,13 @@ func runOp(app *App, op *registry.Op, cmd *cobra.Command, args []string) error {
 		}
 	}
 
+	what := fmt.Sprintf("%s %s", op.Method, path)
 	if op.Destructive {
-		if err := app.confirmDestructive(fmt.Sprintf("%s %s", op.Method, path)); err != nil {
+		if err := app.confirmDestructive(what); err != nil {
 			return err
 		}
+	} else if err := app.confirmGuardedFields(what, guardedFieldsIn(op, "", jsonBody)); err != nil {
+		return err
 	}
 	if app.dryRun {
 		var pretty any
@@ -490,7 +497,10 @@ func renderNormalized(app *App, method string, n envelope.Normalized) error {
 // printDryRun emits the exact request that would be sent. The API key is
 // never included.
 func printDryRun(app *App, method, path string, query []httpx.QueryPair, body any) error {
-	client := app.previewClient()
+	client, err := app.previewClient()
+	if err != nil {
+		return err
+	}
 	preview := map[string]any{
 		"dry_run": true,
 		"method":  method,

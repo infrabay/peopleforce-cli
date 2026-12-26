@@ -249,23 +249,22 @@ func (a *App) client() (*httpx.Client, error) {
 // all, so a config that cannot be resolved is not fatal here — but when it
 // does resolve, --api-url / PEOPLEFORCE_API_URL / the config file still decide
 // the host, or the preview would name an endpoint the real run never touches.
-func (a *App) previewClient() *httpx.Client {
-	c := &httpx.Client{}
+func (a *App) previewClient() (*httpx.Client, error) {
 	if r, err := a.resolveConfig(); err == nil {
-		c.BaseURL = r.APIURL
-		return c
+		return &httpx.Client{BaseURL: r.APIURL}, nil
 	}
 	// Config resolution failed (unparseable file, missing profile). The flag
 	// and the environment do not depend on the config file, so they must still
 	// decide the host — otherwise the preview claims the production API while
 	// the real run would target somewhere else entirely.
-	switch {
-	case a.flagAPIURL != "":
-		c.BaseURL = a.flagAPIURL
-	default:
-		c.BaseURL = os.Getenv(config.EnvAPIURL)
+	url := a.flagAPIURL
+	if url == "" {
+		url = os.Getenv(config.EnvAPIURL)
 	}
-	return c
+	if err := config.CheckURL(url); err != nil {
+		return nil, usageErr("%v", err)
+	}
+	return &httpx.Client{BaseURL: url}, nil
 }
 
 // warnInsecureURL flags a plaintext API URL. A copy-pasted http:// base URL
