@@ -111,7 +111,7 @@ func TestResolvePrecedenceIsPerKey(t *testing.T) {
 			t.Setenv(EnvAPIKey, tt.envKey)
 			t.Setenv(EnvAPIURL, tt.envURL)
 
-			r, err := Resolve(tt.flagKey, tt.flagURL, "")
+			r, err := V3.Resolve(tt.flagKey, tt.flagURL, "")
 			if err != nil {
 				t.Fatalf("Resolve: %v", err)
 			}
@@ -149,7 +149,7 @@ func TestResolveProfileSelection(t *testing.T) {
 			writeConfig(t, dir, cfg)
 			t.Setenv(EnvProfile, tt.envProfile)
 
-			r, err := Resolve("", "", tt.flagProfile)
+			r, err := V3.Resolve("", "", tt.flagProfile)
 			if err != nil {
 				t.Fatalf("Resolve: %v", err)
 			}
@@ -188,7 +188,7 @@ func TestResolveUnknownExplicitProfileWarnsWhenKeyComesFromElsewhere(t *testing.
 			t.Setenv(EnvAPIKey, "env-key")
 			t.Setenv(EnvProfile, tt.envProfile)
 
-			r, err := Resolve(tt.flagKey, "", tt.flagProfile)
+			r, err := V3.Resolve(tt.flagKey, "", tt.flagProfile)
 			if err != nil {
 				t.Fatalf("Resolve failed: %v — a missing profile must not override a key from a higher-precedence source", err)
 			}
@@ -213,7 +213,7 @@ func TestResolveUnknownExplicitProfileErrorsWithoutOtherKey(t *testing.T) {
 	t.Setenv(EnvAPIKey, "")
 	t.Setenv(EnvProfile, "")
 
-	r, err := Resolve("", "", "typo")
+	r, err := V3.Resolve("", "", "typo")
 	if err == nil {
 		t.Fatalf("Resolve succeeded with key %q, want an error naming the missing profile", r.APIKey)
 	}
@@ -229,7 +229,7 @@ func TestResolveImplicitDefaultProfileWithoutConfigFile(t *testing.T) {
 	isolate(t)
 	t.Setenv(EnvAPIKey, "env-key")
 
-	r, err := Resolve("", "", "")
+	r, err := V3.Resolve("", "", "")
 	if err != nil {
 		t.Fatalf("Resolve: %v", err)
 	}
@@ -245,7 +245,7 @@ func TestResolveProfileWithoutAPIKey(t *testing.T) {
 	dir := isolate(t)
 	writeConfig(t, dir, "[profiles.default]\napi_url = \"https://cfg.example\"\n")
 
-	r, err := Resolve("", "", "")
+	r, err := V3.Resolve("", "", "")
 	if err != nil {
 		t.Fatalf("Resolve: %v", err)
 	}
@@ -263,7 +263,7 @@ func TestResolveExplicitProfileWithoutAPIKey(t *testing.T) {
 	dir := isolate(t)
 	writeConfig(t, dir, "[profiles.default]\napi_key = \"key-default\"\n[profiles.blank]\n")
 
-	r, err := Resolve("", "", "blank")
+	r, err := V3.Resolve("", "", "blank")
 	if err != nil {
 		t.Fatalf("Resolve: %v", err)
 	}
@@ -475,7 +475,7 @@ func TestResolveExplicitDefaultProfileIsNotAnError(t *testing.T) {
 				flagProfile = "default"
 			}
 
-			r, err := Resolve("", "", flagProfile)
+			r, err := V3.Resolve("", "", flagProfile)
 			if err != nil {
 				t.Fatalf("Resolve: %v — naming the implicit default must behave like naming nothing", err)
 			}

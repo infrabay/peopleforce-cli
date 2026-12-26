@@ -253,3 +253,18 @@ func TestNormalizeNotJSONFlag(t *testing.T) {
 		}
 	}
 }
+
+// API v4 renamed the counters. Both the documented shape and the nested one
+// that v3 uses in practice must drive --all.
+func TestNormalizeV4Pagination(t *testing.T) {
+	const counters = `{"page":2,"per_page":50,"total_pages":7,"total_count":340}`
+	for _, metadata := range []string{counters, `{"pagination":` + counters + `}`} {
+		n := Normalize([]byte(`{"data":[],"metadata":`+metadata+`}`), 200)
+		if page, pages, ok := n.Page(); !ok || page != 2 || pages != 7 {
+			t.Errorf("%s: Page() = %d, %d, %v", metadata, page, pages, ok)
+		}
+		if n.Meta["count"] != 340.0 || n.Meta["total_pages"] != 7.0 || n.Meta["per_page"] != 50.0 {
+			t.Errorf("%s: meta = %v", metadata, n.Meta)
+		}
+	}
+}

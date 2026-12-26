@@ -143,7 +143,7 @@ func runBulkUpdate(app *App, inputArg string) error {
 			failCount++
 			// Report exactly what the process will exit with: a 2xx whose body
 			// was cut off is exit 9 / "output", not a network error.
-			werr := wrapTransport(err)
+			werr := app.wrapTransport(err)
 			ee := &ExitError{Code: ExitNetwork, Type: "network", Message: err.Error()}
 			errors.As(werr, &ee)
 			line := map[string]any{"id": rec.ID, "ok": false, "error": map[string]any{"type": ee.Type, "message": ee.Message}}
@@ -185,7 +185,7 @@ func runBulkUpdate(app *App, inputArg string) error {
 			continue
 		}
 		failCount++
-		ee := classifyResponse(resp)
+		ee := app.classifyResponse(resp)
 		if err := enc.Encode(map[string]any{
 			"id": rec.ID, "ok": false, "status": resp.Status, "error": ee,
 		}); err != nil {
@@ -204,7 +204,7 @@ func runBulkUpdate(app *App, inputArg string) error {
 // confirmBulkUpdate applies the guard of `employees update` to the whole batch
 // before the first request, so a refusal never leaves it half applied.
 func confirmBulkUpdate(app *App, records []bulkRecord) error {
-	op, ok := registry.Find("PUT", "/employees/{id}")
+	op, ok := registry.V3.Find("PUT", "/employees/{id}")
 	if !ok {
 		return errors.New("internal error: PUT /employees/{id} is not in the registry")
 	}

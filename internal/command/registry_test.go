@@ -16,8 +16,8 @@ func TestRegistryCoversWholeSpec(t *testing.T) {
 	if registry.Info.OpCount != len(registry.Ops) {
 		t.Errorf("Info.OpCount = %d, len(Ops) = %d", registry.Info.OpCount, len(registry.Ops))
 	}
-	if len(registry.Ops) != 280 {
-		t.Errorf("expected 280 operations from the vendored spec, got %d — regenerate with `make generate` and review the golden diff", len(registry.Ops))
+	if len(registry.Ops) != 285 {
+		t.Errorf("expected 285 operations from the vendored spec, got %d — regenerate with `make generate` and review the golden diff", len(registry.Ops))
 	}
 
 	curated := 0
@@ -40,6 +40,35 @@ func TestRegistryCoversWholeSpec(t *testing.T) {
 	}
 	if curated < 76 {
 		t.Errorf("curated commands = %d, expected >= 76", curated)
+	}
+}
+
+func TestV4RegistryCoversWholeSpec(t *testing.T) {
+	if registry.InfoV4.OpCount != 74 || len(registry.OpsV4) != 74 {
+		t.Errorf("expected 74 v4 operations, got OpCount %d and %d ops — regenerate with `make generate` and review the golden diff",
+			registry.InfoV4.OpCount, len(registry.OpsV4))
+	}
+	curated := 0
+	for i := range registry.OpsV4 {
+		op := &registry.OpsV4[i]
+		if op.Method == "DELETE" && !op.Destructive {
+			t.Errorf("%s %s: DELETE must be destructive", op.Method, op.Path)
+		}
+		for _, q := range op.Query {
+			if q.Type == registry.TypeArray || strings.HasSuffix(q.WireName, "[]") != q.Repeatable {
+				t.Errorf("%s %s: array %q must be a repeatable name[]", op.Method, op.Path, q.WireName)
+			}
+		}
+		if op.Command == "" {
+			continue
+		}
+		curated++
+		if op.Method != "GET" || !strings.HasPrefix(op.Command, "v4 ") {
+			t.Errorf("%s %s: command %q must be a read under v4", op.Method, op.Path, op.Command)
+		}
+	}
+	if curated != 15 {
+		t.Errorf("curated v4 commands = %d, expected 15", curated)
 	}
 }
 
@@ -72,7 +101,13 @@ func TestPaginatedOpsExposePageParam(t *testing.T) {
 }
 
 func TestGoldenSnapshotInSync(t *testing.T) {
-	raw, err := os.ReadFile("../../testdata/golden/commands.json")
+	checkGolden(t, "commands.json", registry.V3)
+	checkGolden(t, "commands-v4.json", registry.V4)
+}
+
+func checkGolden(t *testing.T, name string, api registry.API) {
+	t.Helper()
+	raw, err := os.ReadFile("../../testdata/golden/" + name)
 	if err != nil {
 		t.Fatalf("golden snapshot missing — run `make generate`: %v", err)
 	}
@@ -87,7 +122,7 @@ func TestGoldenSnapshotInSync(t *testing.T) {
 	current, err := json.Marshal(struct {
 		Meta registry.Meta
 		Ops  []registry.Op
-	}{registry.Info, registry.Ops})
+	}{api.Info, api.Ops})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -96,7 +131,7 @@ func TestGoldenSnapshotInSync(t *testing.T) {
 		t.Fatal(err)
 	}
 	if !bytes.Equal(current, goldenNorm) {
-		t.Error("registry.gen.go and testdata/golden/commands.json are out of sync — run `make generate`")
+		t.Errorf("the registry and testdata/golden/%s are out of sync — run `make generate`", name)
 	}
 }
 

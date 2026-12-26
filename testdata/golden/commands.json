@@ -3,7 +3,7 @@
     "spec_title": "PeopleForce API",
     "spec_version": "3.0.0",
     "base_url": "https://app.peopleforce.io/api/public/v3",
-    "op_count": 280
+    "op_count": 285
   },
   "Ops": [
     {
@@ -175,6 +175,11 @@
       "summary": "Create asset",
       "body": [
         {
+          "name": "accessories",
+          "flag": "accessories",
+          "type": "array"
+        },
+        {
           "name": "asset_category_id",
           "flag": "asset-category-id",
           "type": "integer",
@@ -185,6 +190,11 @@
           "flag": "code",
           "type": "string",
           "required": true
+        },
+        {
+          "name": "condition",
+          "flag": "condition",
+          "type": "integer"
         },
         {
           "name": "currency_code",
@@ -220,6 +230,11 @@
         {
           "name": "warranty_expires_on",
           "flag": "warranty-expires-on",
+          "type": "string"
+        },
+        {
+          "name": "warranty_provider",
+          "flag": "warranty-provider",
           "type": "string"
         }
       ],
@@ -245,6 +260,11 @@
       ],
       "body": [
         {
+          "name": "accessories",
+          "flag": "accessories",
+          "type": "array"
+        },
+        {
           "name": "asset_category_id",
           "flag": "asset-category-id",
           "type": "integer"
@@ -253,6 +273,11 @@
           "name": "code",
           "flag": "code",
           "type": "string"
+        },
+        {
+          "name": "condition",
+          "flag": "condition",
+          "type": "integer"
         },
         {
           "name": "currency_code",
@@ -272,8 +297,7 @@
         {
           "name": "name",
           "flag": "name",
-          "type": "string",
-          "required": true
+          "type": "string"
         },
         {
           "name": "price",
@@ -288,6 +312,11 @@
         {
           "name": "warranty_expires_on",
           "flag": "warranty-expires-on",
+          "type": "string"
+        },
+        {
+          "name": "warranty_provider",
+          "flag": "warranty-provider",
           "type": "string"
         }
       ],
@@ -1289,6 +1318,9 @@
       ],
       "body_kind": "json",
       "envelope": "single",
+      "guarded_fields": [
+        "access"
+      ],
       "examples": [
         "peopleforce employees create --input @new-employee.json",
         "peopleforce employees create --set first_name=Jane --set last_name=Doe --set email=jane@corp.co"
@@ -2064,6 +2096,38 @@
       "paginated": true
     },
     {
+      "method": "POST",
+      "path": "/employees/{employee_id}/field_histories",
+      "summary": "Create a field history entry",
+      "description": "Adds a value to a person's history-keeping custom field at its effective date, or replaces the value already on that date. The value takes the same form as when updating the person: text, a number, an ISO date, true or false, a select option's name or id, or a list for a multiple select. A blank value is refused. The person's current value is the latest entry dated today or earlier.",
+      "path_params": [
+        "employee_id"
+      ],
+      "body": [
+        {
+          "name": "effective_on",
+          "flag": "effective-on",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "internal_name",
+          "flag": "internal-name",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "value",
+          "flag": "value",
+          "type": "string",
+          "required": true
+        }
+      ],
+      "body_kind": "json",
+      "envelope": "single",
+      "destructive": true
+    },
+    {
       "method": "GET",
       "path": "/employees/{employee_id}/job_profiles",
       "summary": "List job profiles",
@@ -2183,7 +2247,7 @@
         "id"
       ],
       "body_kind": "none",
-      "envelope": "unknown"
+      "envelope": "single"
     },
     {
       "method": "DELETE",
@@ -2808,7 +2872,8 @@
         "id"
       ],
       "body_kind": "none",
-      "envelope": "single"
+      "envelope": "single",
+      "destructive": true
     },
     {
       "method": "GET",
@@ -3988,6 +4053,195 @@
       "paginated": true
     },
     {
+      "method": "POST",
+      "path": "/legal_entities",
+      "summary": "Create legal entity",
+      "description": "Requires a name. The country code and company registration number are optional. Use an ISO 3166-1 alpha-2 country code other than RU or BY.",
+      "body": [
+        {
+          "name": "address",
+          "flag": "address",
+          "type": "string"
+        },
+        {
+          "name": "address_line2",
+          "flag": "address-line2",
+          "type": "string"
+        },
+        {
+          "name": "business_registration_number",
+          "flag": "business-registration-number",
+          "type": "string"
+        },
+        {
+          "name": "city",
+          "flag": "city",
+          "type": "string"
+        },
+        {
+          "name": "country_code",
+          "flag": "country-code",
+          "type": "string"
+        },
+        {
+          "name": "email",
+          "flag": "email",
+          "type": "string"
+        },
+        {
+          "name": "legal_name",
+          "flag": "legal-name",
+          "type": "string"
+        },
+        {
+          "name": "name",
+          "flag": "name",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "postal_code",
+          "flag": "postal-code",
+          "type": "string"
+        },
+        {
+          "name": "region",
+          "flag": "region",
+          "type": "string"
+        },
+        {
+          "name": "registration_city",
+          "flag": "registration-city",
+          "type": "string"
+        },
+        {
+          "name": "tax_id",
+          "flag": "tax-id",
+          "type": "string"
+        },
+        {
+          "name": "vat_number",
+          "flag": "vat-number",
+          "type": "string"
+        },
+        {
+          "name": "vat_registered",
+          "flag": "vat-registered",
+          "type": "boolean"
+        }
+      ],
+      "body_kind": "json",
+      "envelope": "single"
+    },
+    {
+      "method": "GET",
+      "path": "/legal_entities/{id}",
+      "summary": "Get legal entity",
+      "path_params": [
+        "id"
+      ],
+      "body_kind": "none",
+      "envelope": "single"
+    },
+    {
+      "method": "PATCH",
+      "path": "/legal_entities/{id}",
+      "summary": "Update legal entity",
+      "description": "Omit fields to keep their values. Send null or an empty string to clear optional fields. Country codes RU and BY are unsupported. A country change removes any previous military accounting setup.",
+      "path_params": [
+        "id"
+      ],
+      "body": [
+        {
+          "name": "address",
+          "flag": "address",
+          "type": "string"
+        },
+        {
+          "name": "address_line2",
+          "flag": "address-line2",
+          "type": "string"
+        },
+        {
+          "name": "business_registration_number",
+          "flag": "business-registration-number",
+          "type": "string"
+        },
+        {
+          "name": "city",
+          "flag": "city",
+          "type": "string"
+        },
+        {
+          "name": "country_code",
+          "flag": "country-code",
+          "type": "string"
+        },
+        {
+          "name": "email",
+          "flag": "email",
+          "type": "string"
+        },
+        {
+          "name": "legal_name",
+          "flag": "legal-name",
+          "type": "string"
+        },
+        {
+          "name": "name",
+          "flag": "name",
+          "type": "string"
+        },
+        {
+          "name": "postal_code",
+          "flag": "postal-code",
+          "type": "string"
+        },
+        {
+          "name": "region",
+          "flag": "region",
+          "type": "string"
+        },
+        {
+          "name": "registration_city",
+          "flag": "registration-city",
+          "type": "string"
+        },
+        {
+          "name": "tax_id",
+          "flag": "tax-id",
+          "type": "string"
+        },
+        {
+          "name": "vat_number",
+          "flag": "vat-number",
+          "type": "string"
+        },
+        {
+          "name": "vat_registered",
+          "flag": "vat-registered",
+          "type": "boolean"
+        }
+      ],
+      "body_kind": "json",
+      "envelope": "single",
+      "guarded_fields": [
+        "country_code"
+      ]
+    },
+    {
+      "method": "DELETE",
+      "path": "/legal_entities/{id}",
+      "summary": "Delete legal entity",
+      "description": "Deletes a non-default legal entity from active results and preserves existing employee assignments.",
+      "path_params": [
+        "id"
+      ],
+      "body_kind": "none",
+      "envelope": "none",
+      "destructive": true
+    },
+    {
       "command": "locations list",
       "method": "GET",
       "path": "/locations",
@@ -4980,7 +5234,7 @@
         "id"
       ],
       "body_kind": "none",
-      "envelope": "unknown"
+      "envelope": "single"
     },
     {
       "method": "PUT",
@@ -5105,7 +5359,7 @@
         "id"
       ],
       "body_kind": "none",
-      "envelope": "unknown"
+      "envelope": "single"
     },
     {
       "method": "PUT",
@@ -7699,16 +7953,52 @@
       "summary": "Create working pattern",
       "body": [
         {
+          "name": "friday_break_hours",
+          "flag": "friday-break-hours",
+          "type": "number",
+          "description": "Hours of break on Friday. On a pattern with start and end times, the day's hours are the time between them less this break."
+        },
+        {
+          "name": "friday_end_time",
+          "flag": "friday-end-time",
+          "type": "string",
+          "description": "When the workday ends on Friday, as HH:MM in UTC. The day is the employee's own Friday; only the clock is in UTC. An end before the start runs past midnight. Any value other than HH:MM, null, or an empty string returns 422."
+        },
+        {
           "name": "friday_hours",
           "flag": "friday-hours",
           "type": "number",
-          "required": true
+          "description": "Hours worked on Friday. On a pattern with start and end times they come from the times, and a different value is refused."
+        },
+        {
+          "name": "friday_start_time",
+          "flag": "friday-start-time",
+          "type": "string",
+          "description": "When the workday starts on Friday, as HH:MM in UTC. The day is the employee's own Friday; only the clock is in UTC. Send it with friday_end_time; null for both makes the day off. A start or end time on any day makes the pattern one of start and end times. Any value other than HH:MM, null, or an empty string returns 422."
+        },
+        {
+          "name": "monday_break_hours",
+          "flag": "monday-break-hours",
+          "type": "number",
+          "description": "Hours of break on Monday. On a pattern with start and end times, the day's hours are the time between them less this break."
+        },
+        {
+          "name": "monday_end_time",
+          "flag": "monday-end-time",
+          "type": "string",
+          "description": "When the workday ends on Monday, as HH:MM in UTC. The day is the employee's own Monday; only the clock is in UTC. An end before the start runs past midnight. Any value other than HH:MM, null, or an empty string returns 422."
         },
         {
           "name": "monday_hours",
           "flag": "monday-hours",
           "type": "number",
-          "required": true
+          "description": "Hours worked on Monday. On a pattern with start and end times they come from the times, and a different value is refused."
+        },
+        {
+          "name": "monday_start_time",
+          "flag": "monday-start-time",
+          "type": "string",
+          "description": "When the workday starts on Monday, as HH:MM in UTC. The day is the employee's own Monday; only the clock is in UTC. Send it with monday_end_time; null for both makes the day off. A start or end time on any day makes the pattern one of start and end times. Any value other than HH:MM, null, or an empty string returns 422."
         },
         {
           "name": "name",
@@ -7717,34 +8007,124 @@
           "required": true
         },
         {
+          "name": "saturday_break_hours",
+          "flag": "saturday-break-hours",
+          "type": "number",
+          "description": "Hours of break on Saturday. On a pattern with start and end times, the day's hours are the time between them less this break."
+        },
+        {
+          "name": "saturday_end_time",
+          "flag": "saturday-end-time",
+          "type": "string",
+          "description": "When the workday ends on Saturday, as HH:MM in UTC. The day is the employee's own Saturday; only the clock is in UTC. An end before the start runs past midnight. Any value other than HH:MM, null, or an empty string returns 422."
+        },
+        {
           "name": "saturday_hours",
           "flag": "saturday-hours",
           "type": "number",
-          "required": true
+          "description": "Hours worked on Saturday. On a pattern with start and end times they come from the times, and a different value is refused."
+        },
+        {
+          "name": "saturday_start_time",
+          "flag": "saturday-start-time",
+          "type": "string",
+          "description": "When the workday starts on Saturday, as HH:MM in UTC. The day is the employee's own Saturday; only the clock is in UTC. Send it with saturday_end_time; null for both makes the day off. A start or end time on any day makes the pattern one of start and end times. Any value other than HH:MM, null, or an empty string returns 422."
+        },
+        {
+          "name": "sunday_break_hours",
+          "flag": "sunday-break-hours",
+          "type": "number",
+          "description": "Hours of break on Sunday. On a pattern with start and end times, the day's hours are the time between them less this break."
+        },
+        {
+          "name": "sunday_end_time",
+          "flag": "sunday-end-time",
+          "type": "string",
+          "description": "When the workday ends on Sunday, as HH:MM in UTC. The day is the employee's own Sunday; only the clock is in UTC. An end before the start runs past midnight. Any value other than HH:MM, null, or an empty string returns 422."
         },
         {
           "name": "sunday_hours",
           "flag": "sunday-hours",
           "type": "number",
-          "required": true
+          "description": "Hours worked on Sunday. On a pattern with start and end times they come from the times, and a different value is refused."
+        },
+        {
+          "name": "sunday_start_time",
+          "flag": "sunday-start-time",
+          "type": "string",
+          "description": "When the workday starts on Sunday, as HH:MM in UTC. The day is the employee's own Sunday; only the clock is in UTC. Send it with sunday_end_time; null for both makes the day off. A start or end time on any day makes the pattern one of start and end times. Any value other than HH:MM, null, or an empty string returns 422."
+        },
+        {
+          "name": "thursday_break_hours",
+          "flag": "thursday-break-hours",
+          "type": "number",
+          "description": "Hours of break on Thursday. On a pattern with start and end times, the day's hours are the time between them less this break."
+        },
+        {
+          "name": "thursday_end_time",
+          "flag": "thursday-end-time",
+          "type": "string",
+          "description": "When the workday ends on Thursday, as HH:MM in UTC. The day is the employee's own Thursday; only the clock is in UTC. An end before the start runs past midnight. Any value other than HH:MM, null, or an empty string returns 422."
         },
         {
           "name": "thursday_hours",
           "flag": "thursday-hours",
           "type": "number",
-          "required": true
+          "description": "Hours worked on Thursday. On a pattern with start and end times they come from the times, and a different value is refused."
+        },
+        {
+          "name": "thursday_start_time",
+          "flag": "thursday-start-time",
+          "type": "string",
+          "description": "When the workday starts on Thursday, as HH:MM in UTC. The day is the employee's own Thursday; only the clock is in UTC. Send it with thursday_end_time; null for both makes the day off. A start or end time on any day makes the pattern one of start and end times. Any value other than HH:MM, null, or an empty string returns 422."
+        },
+        {
+          "name": "tuesday_break_hours",
+          "flag": "tuesday-break-hours",
+          "type": "number",
+          "description": "Hours of break on Tuesday. On a pattern with start and end times, the day's hours are the time between them less this break."
+        },
+        {
+          "name": "tuesday_end_time",
+          "flag": "tuesday-end-time",
+          "type": "string",
+          "description": "When the workday ends on Tuesday, as HH:MM in UTC. The day is the employee's own Tuesday; only the clock is in UTC. An end before the start runs past midnight. Any value other than HH:MM, null, or an empty string returns 422."
         },
         {
           "name": "tuesday_hours",
           "flag": "tuesday-hours",
           "type": "number",
-          "required": true
+          "description": "Hours worked on Tuesday. On a pattern with start and end times they come from the times, and a different value is refused."
+        },
+        {
+          "name": "tuesday_start_time",
+          "flag": "tuesday-start-time",
+          "type": "string",
+          "description": "When the workday starts on Tuesday, as HH:MM in UTC. The day is the employee's own Tuesday; only the clock is in UTC. Send it with tuesday_end_time; null for both makes the day off. A start or end time on any day makes the pattern one of start and end times. Any value other than HH:MM, null, or an empty string returns 422."
+        },
+        {
+          "name": "wednesday_break_hours",
+          "flag": "wednesday-break-hours",
+          "type": "number",
+          "description": "Hours of break on Wednesday. On a pattern with start and end times, the day's hours are the time between them less this break."
+        },
+        {
+          "name": "wednesday_end_time",
+          "flag": "wednesday-end-time",
+          "type": "string",
+          "description": "When the workday ends on Wednesday, as HH:MM in UTC. The day is the employee's own Wednesday; only the clock is in UTC. An end before the start runs past midnight. Any value other than HH:MM, null, or an empty string returns 422."
         },
         {
           "name": "wednesday_hours",
           "flag": "wednesday-hours",
           "type": "number",
-          "required": true
+          "description": "Hours worked on Wednesday. On a pattern with start and end times they come from the times, and a different value is refused."
+        },
+        {
+          "name": "wednesday_start_time",
+          "flag": "wednesday-start-time",
+          "type": "string",
+          "description": "When the workday starts on Wednesday, as HH:MM in UTC. The day is the employee's own Wednesday; only the clock is in UTC. Send it with wednesday_end_time; null for both makes the day off. A start or end time on any day makes the pattern one of start and end times. Any value other than HH:MM, null, or an empty string returns 422."
         }
       ],
       "body_kind": "json",
@@ -7759,45 +8139,177 @@
       ],
       "body": [
         {
+          "name": "friday_break_hours",
+          "flag": "friday-break-hours",
+          "type": "number",
+          "description": "Hours of break on Friday. On a pattern with start and end times, the day's hours are the time between them less this break."
+        },
+        {
+          "name": "friday_end_time",
+          "flag": "friday-end-time",
+          "type": "string",
+          "description": "When the workday ends on Friday, as HH:MM in UTC. The day is the employee's own Friday; only the clock is in UTC. An end before the start runs past midnight. Any value other than HH:MM, null, or an empty string returns 422."
+        },
+        {
           "name": "friday_hours",
           "flag": "friday-hours",
-          "type": "number"
+          "type": "number",
+          "description": "Hours worked on Friday. On a pattern with start and end times they come from the times, and a different value is refused."
+        },
+        {
+          "name": "friday_start_time",
+          "flag": "friday-start-time",
+          "type": "string",
+          "description": "When the workday starts on Friday, as HH:MM in UTC. The day is the employee's own Friday; only the clock is in UTC. Send it with friday_end_time; null for both makes the day off. Refused on a pattern with total hours. Any value other than HH:MM, null, or an empty string returns 422."
+        },
+        {
+          "name": "monday_break_hours",
+          "flag": "monday-break-hours",
+          "type": "number",
+          "description": "Hours of break on Monday. On a pattern with start and end times, the day's hours are the time between them less this break."
+        },
+        {
+          "name": "monday_end_time",
+          "flag": "monday-end-time",
+          "type": "string",
+          "description": "When the workday ends on Monday, as HH:MM in UTC. The day is the employee's own Monday; only the clock is in UTC. An end before the start runs past midnight. Any value other than HH:MM, null, or an empty string returns 422."
         },
         {
           "name": "monday_hours",
           "flag": "monday-hours",
-          "type": "number"
+          "type": "number",
+          "description": "Hours worked on Monday. On a pattern with start and end times they come from the times, and a different value is refused."
+        },
+        {
+          "name": "monday_start_time",
+          "flag": "monday-start-time",
+          "type": "string",
+          "description": "When the workday starts on Monday, as HH:MM in UTC. The day is the employee's own Monday; only the clock is in UTC. Send it with monday_end_time; null for both makes the day off. Refused on a pattern with total hours. Any value other than HH:MM, null, or an empty string returns 422."
         },
         {
           "name": "name",
           "flag": "name",
+          "type": "string"
+        },
+        {
+          "name": "saturday_break_hours",
+          "flag": "saturday-break-hours",
+          "type": "number",
+          "description": "Hours of break on Saturday. On a pattern with start and end times, the day's hours are the time between them less this break."
+        },
+        {
+          "name": "saturday_end_time",
+          "flag": "saturday-end-time",
           "type": "string",
-          "required": true
+          "description": "When the workday ends on Saturday, as HH:MM in UTC. The day is the employee's own Saturday; only the clock is in UTC. An end before the start runs past midnight. Any value other than HH:MM, null, or an empty string returns 422."
         },
         {
           "name": "saturday_hours",
           "flag": "saturday-hours",
-          "type": "number"
+          "type": "number",
+          "description": "Hours worked on Saturday. On a pattern with start and end times they come from the times, and a different value is refused."
+        },
+        {
+          "name": "saturday_start_time",
+          "flag": "saturday-start-time",
+          "type": "string",
+          "description": "When the workday starts on Saturday, as HH:MM in UTC. The day is the employee's own Saturday; only the clock is in UTC. Send it with saturday_end_time; null for both makes the day off. Refused on a pattern with total hours. Any value other than HH:MM, null, or an empty string returns 422."
+        },
+        {
+          "name": "sunday_break_hours",
+          "flag": "sunday-break-hours",
+          "type": "number",
+          "description": "Hours of break on Sunday. On a pattern with start and end times, the day's hours are the time between them less this break."
+        },
+        {
+          "name": "sunday_end_time",
+          "flag": "sunday-end-time",
+          "type": "string",
+          "description": "When the workday ends on Sunday, as HH:MM in UTC. The day is the employee's own Sunday; only the clock is in UTC. An end before the start runs past midnight. Any value other than HH:MM, null, or an empty string returns 422."
         },
         {
           "name": "sunday_hours",
           "flag": "sunday-hours",
-          "type": "number"
+          "type": "number",
+          "description": "Hours worked on Sunday. On a pattern with start and end times they come from the times, and a different value is refused."
+        },
+        {
+          "name": "sunday_start_time",
+          "flag": "sunday-start-time",
+          "type": "string",
+          "description": "When the workday starts on Sunday, as HH:MM in UTC. The day is the employee's own Sunday; only the clock is in UTC. Send it with sunday_end_time; null for both makes the day off. Refused on a pattern with total hours. Any value other than HH:MM, null, or an empty string returns 422."
+        },
+        {
+          "name": "thursday_break_hours",
+          "flag": "thursday-break-hours",
+          "type": "number",
+          "description": "Hours of break on Thursday. On a pattern with start and end times, the day's hours are the time between them less this break."
+        },
+        {
+          "name": "thursday_end_time",
+          "flag": "thursday-end-time",
+          "type": "string",
+          "description": "When the workday ends on Thursday, as HH:MM in UTC. The day is the employee's own Thursday; only the clock is in UTC. An end before the start runs past midnight. Any value other than HH:MM, null, or an empty string returns 422."
         },
         {
           "name": "thursday_hours",
           "flag": "thursday-hours",
-          "type": "number"
+          "type": "number",
+          "description": "Hours worked on Thursday. On a pattern with start and end times they come from the times, and a different value is refused."
+        },
+        {
+          "name": "thursday_start_time",
+          "flag": "thursday-start-time",
+          "type": "string",
+          "description": "When the workday starts on Thursday, as HH:MM in UTC. The day is the employee's own Thursday; only the clock is in UTC. Send it with thursday_end_time; null for both makes the day off. Refused on a pattern with total hours. Any value other than HH:MM, null, or an empty string returns 422."
+        },
+        {
+          "name": "tuesday_break_hours",
+          "flag": "tuesday-break-hours",
+          "type": "number",
+          "description": "Hours of break on Tuesday. On a pattern with start and end times, the day's hours are the time between them less this break."
+        },
+        {
+          "name": "tuesday_end_time",
+          "flag": "tuesday-end-time",
+          "type": "string",
+          "description": "When the workday ends on Tuesday, as HH:MM in UTC. The day is the employee's own Tuesday; only the clock is in UTC. An end before the start runs past midnight. Any value other than HH:MM, null, or an empty string returns 422."
         },
         {
           "name": "tuesday_hours",
           "flag": "tuesday-hours",
-          "type": "number"
+          "type": "number",
+          "description": "Hours worked on Tuesday. On a pattern with start and end times they come from the times, and a different value is refused."
+        },
+        {
+          "name": "tuesday_start_time",
+          "flag": "tuesday-start-time",
+          "type": "string",
+          "description": "When the workday starts on Tuesday, as HH:MM in UTC. The day is the employee's own Tuesday; only the clock is in UTC. Send it with tuesday_end_time; null for both makes the day off. Refused on a pattern with total hours. Any value other than HH:MM, null, or an empty string returns 422."
+        },
+        {
+          "name": "wednesday_break_hours",
+          "flag": "wednesday-break-hours",
+          "type": "number",
+          "description": "Hours of break on Wednesday. On a pattern with start and end times, the day's hours are the time between them less this break."
+        },
+        {
+          "name": "wednesday_end_time",
+          "flag": "wednesday-end-time",
+          "type": "string",
+          "description": "When the workday ends on Wednesday, as HH:MM in UTC. The day is the employee's own Wednesday; only the clock is in UTC. An end before the start runs past midnight. Any value other than HH:MM, null, or an empty string returns 422."
         },
         {
           "name": "wednesday_hours",
           "flag": "wednesday-hours",
-          "type": "number"
+          "type": "number",
+          "description": "Hours worked on Wednesday. On a pattern with start and end times they come from the times, and a different value is refused."
+        },
+        {
+          "name": "wednesday_start_time",
+          "flag": "wednesday-start-time",
+          "type": "string",
+          "description": "When the workday starts on Wednesday, as HH:MM in UTC. The day is the employee's own Wednesday; only the clock is in UTC. Send it with wednesday_end_time; null for both makes the day off. Refused on a pattern with total hours. Any value other than HH:MM, null, or an empty string returns 422."
         }
       ],
       "body_kind": "json",

@@ -31,7 +31,8 @@ var nullJSON = json.RawMessage("null")
 // Normalize converts a raw 2xx response body into the {data, meta} contract.
 // Upstream shapes handled:
 //
-//  1. {data: [...], metadata: {page,pages,count,items}}  — standard lists
+//  1. {data: [...], metadata: {page,pages,count,items}}  — standard lists;
+//     API v4 sends {page,per_page,total_pages,total_count}
 //  2. {data: {...}}                                      — standard singles
 //  3. {data: null}                                       — normalized to []
 //  4. bare resource object or array (no envelope)        — wrapped as data
@@ -97,6 +98,13 @@ func Normalize(body []byte, status int) Normalized {
 				}
 				for k, v := range metadata {
 					setIfAbsent(meta, k, v)
+				}
+				// The v4 names also get the v3 ones, which --all and Page()
+				// read and agents already know.
+				for v4, v3 := range map[string]string{"total_pages": "pages", "total_count": "count"} {
+					if v, ok := meta[v4]; ok {
+						setIfAbsent(meta, v3, v)
+					}
 				}
 			}
 			listLike = true

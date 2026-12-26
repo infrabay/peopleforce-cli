@@ -7,7 +7,8 @@
 # Fields per operation:
 #   command:      space-separated CLI command path; omit to leave the op
 #                 reachable only via `peopleforce api call`
-#   destructive:  override the default guard (default: true for DELETE)
+#   destructive:  override the default guard (default: true for DELETE);
+#                 mandatory for terminations, activations and bulk writes
 #   description:  replaces the operation description
 #   content_type: request encoding, when the spec declares several or no
 #                 longer documents the one the CLI sends
@@ -55,6 +56,8 @@ operations:
       favourite_colour: { skip: true }
       languages: { skip: true }
       shirt_size: { skip: true }
+      # Lets the person sign in to PeopleForce.
+      access: { guarded: true }
     examples:
       - peopleforce employees create --input @new-employee.json
       - peopleforce employees create --set first_name=Jane --set last_name=Doe --set email=jane@corp.co
@@ -91,6 +94,19 @@ operations:
     destructive: true
   "PATCH /employees/salaries/bulk":
     destructive: true
+  # The generator wants an explicit decision for every bulk write. Creating
+  # timesheet entries overwrites nothing.
+  "POST /time/timesheet_entries/bulk":
+    destructive: false
+  "DELETE /time/timesheet_entries/bulk":
+    destructive: true
+  # Named "create", but it replaces the value already recorded for that date.
+  "POST /employees/{employee_id}/field_histories":
+    destructive: true
+  # "A country change removes any previous military accounting setup."
+  "PATCH /legal_entities/{id}":
+    body:
+      country_code: { guarded: true }
   "GET /employees/terminated":
     command: employees terminated
     query:
@@ -117,8 +133,10 @@ operations:
       comment: { required: false }
     examples:
       - peopleforce employees terminate 123 --effective-from 2026-08-01 --termination-type-id 1 --termination-reason-id 4 --eligible-for-rehire --dry-run
+  # The counterpart of a termination: it brings the person back.
   "POST /employees/{id}/activate":
     command: employees activate
+    destructive: true
   "PUT /employees/{id}/update_avatar":
     command: employees update-avatar
     body:

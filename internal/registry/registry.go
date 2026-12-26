@@ -111,11 +111,23 @@ type Meta struct {
 	OpCount     int    `json:"op_count"`
 }
 
+// API is the operation table of one Company API version. The tables stay
+// separate because the versions share paths (GET /departments, among others).
+type API struct {
+	Info Meta
+	Ops  []Op
+}
+
+var (
+	V3 = API{Info, Ops}
+	V4 = API{InfoV4, OpsV4}
+)
+
 // Find returns the op with the given method and path template, if any.
-func Find(method, path string) (*Op, bool) {
-	for i := range Ops {
-		if Ops[i].Method == method && Ops[i].Path == path {
-			return &Ops[i], true
+func (a *API) Find(method, path string) (*Op, bool) {
+	for i := range a.Ops {
+		if a.Ops[i].Method == method && a.Ops[i].Path == path {
+			return &a.Ops[i], true
 		}
 	}
 	return nil, false
@@ -133,16 +145,16 @@ func Find(method, path string) (*Op, bool) {
 // this lookup decides whether `api call` demands --yes, and a spelling that
 // differs only on the wire (%74erminate, //, /./, a .json format suffix)
 // must not route to terminate while dodging the guard.
-func Match(method, path string) (*Op, bool) {
+func (a *API) Match(method, path string) (*Op, bool) {
 	got := strings.Split(strings.Trim(canonicalPath(path), "/"), "/")
 
 	var best *Op
 	bestLiterals := -1
-	for i := range Ops {
-		if Ops[i].Method != method {
+	for i := range a.Ops {
+		if a.Ops[i].Method != method {
 			continue
 		}
-		want := strings.Split(strings.Trim(Ops[i].Path, "/"), "/")
+		want := strings.Split(strings.Trim(a.Ops[i].Path, "/"), "/")
 		if len(want) != len(got) {
 			continue
 		}
@@ -162,7 +174,7 @@ func Match(method, path string) (*Op, bool) {
 			literals++
 		}
 		if matched && literals > bestLiterals {
-			best, bestLiterals = &Ops[i], literals
+			best, bestLiterals = &a.Ops[i], literals
 		}
 	}
 	return best, best != nil

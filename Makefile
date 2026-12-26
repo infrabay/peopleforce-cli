@@ -8,7 +8,7 @@ LDFLAGS   = -X github.com/infrabay/peopleforce-cli/internal/command.Version=$(VE
 build: ## Build ./peopleforce
 	go build -ldflags "$(LDFLAGS)" -o peopleforce ./cmd/peopleforce
 
-generate: ## Recompile the registry from the spec + overrides.yaml
+generate: ## Recompile the v3 and v4 registries from the specs + overrides
 	go run ./internal/gen
 
 # The golden snapshot and registry.gen.go are written by the same run, so the
@@ -19,13 +19,17 @@ generate: ## Recompile the registry from the spec + overrides.yaml
 # Compares against the files on disk rather than against git, so it works with
 # uncommitted work in progress: it answers "do these artifacts match their
 # inputs", which is the property that matters, not "are they committed".
-check-generated: ## Fail if the registry is stale w.r.t. the spec + overrides
+check-generated: ## Fail if a registry is stale w.r.t. its spec + overrides
 	@tmp=$$(mktemp -d); \
 	cp internal/registry/registry.gen.go $$tmp/registry.gen.go; \
 	cp testdata/golden/commands.json $$tmp/commands.json; \
+	cp internal/registry/registry_v4.gen.go $$tmp/registry_v4.gen.go; \
+	cp testdata/golden/commands-v4.json $$tmp/commands-v4.json; \
 	go run ./internal/gen || { rm -rf $$tmp; echo "ERROR: the generator failed"; exit 1; }; \
 	if cmp -s $$tmp/registry.gen.go internal/registry/registry.gen.go && \
-	   cmp -s $$tmp/commands.json testdata/golden/commands.json; then \
+	   cmp -s $$tmp/commands.json testdata/golden/commands.json && \
+	   cmp -s $$tmp/registry_v4.gen.go internal/registry/registry_v4.gen.go && \
+	   cmp -s $$tmp/commands-v4.json testdata/golden/commands-v4.json; then \
 		rm -rf $$tmp; echo "generated files are up to date"; \
 	else \
 		rm -rf $$tmp; \
@@ -45,12 +49,12 @@ install: ## Install into GOPATH/bin
 
 # PeopleForce publishes no spec download, so specfetch extracts the document
 # embedded in the API reference pages of https://developer.peopleforce.io. After
-# a removal confirmed upstream: make update-spec SPECFETCH_FLAGS=-min-operations=279
-update-spec: ## Fetch the latest OpenAPI spec, regenerate, test
+# a removal confirmed upstream: make update-spec SPECFETCH_FLAGS=-v3-min-operations=284
+update-spec: ## Fetch the latest OpenAPI specs (v3 and v4), regenerate, test
 	go run ./internal/specfetch $(SPECFETCH_FLAGS)
 	$(MAKE) generate
 	$(MAKE) test
-	@echo "Review the diff of testdata/golden/commands.json to see what changed."
+	@echo "Review the diff of testdata/golden/ to see what changed."
 
 clean:
 	rm -f peopleforce

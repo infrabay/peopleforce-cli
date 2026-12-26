@@ -35,7 +35,7 @@ func wantGuarded(t *testing.T, url string, rec *recorded, what string, args ...s
 // them out. No way of sending these fields may skip --yes.
 func TestTerminationAndAccessFieldsNeedYes(t *testing.T) {
 	srv, rec := recordingServer(t)
-	op, _ := registry.Find("PUT", "/employees/{id}")
+	op, _ := registry.V3.Find("PUT", "/employees/{id}")
 	want := []string{"access", "termination_comment", "termination_effective_date",
 		"termination_eligible_for_rehire", "termination_reason_id", "termination_type_id"}
 	if !reflect.DeepEqual(op.GuardedFields, want) {
@@ -80,7 +80,43 @@ func TestTerminationAndAccessFieldsNeedYes(t *testing.T) {
 	}
 
 	// Rails routes PATCH to the same action, but the spec does not list it.
-	wantGuarded(t, srv.URL, rec, "not a known API operation", "api", "call", "PATCH", "/employees/1", "--set", field+"=2026-01-01")
+	wantGuarded(t, srv.URL, rec, "not a known API v3 operation", "api", "call", "PATCH", "/employees/1", "--set", field+"=2026-01-01")
+}
+
+// These lose data that the name of the operation does not mention.
+func TestWritesThatDropDataNeedYes(t *testing.T) {
+	srv, rec := recordingServer(t)
+	wantGuarded(t, srv.URL, rec, "field_histories", "api", "call", "POST", "/employees/1/field_histories",
+		"--set", "internal_name=x", "--set", "effective_on=2026-01-01", "--set", "value=y")
+	wantGuarded(t, srv.URL, rec, "country_code", "api", "call", "PATCH", "/legal_entities/1", "--set", "country_code=DE")
+	if _, stderr, code := runCLI(t, srv.URL, "api", "call", "PATCH", "/legal_entities/1", "--set", "city=Kyiv"); code != 0 {
+		t.Errorf("ordinary legal entity update: exit = %d, stderr: %s", code, stderr)
+	}
+
+	env := map[string]string{"V4_API_KEY": "k", "V4_API_URL": srv.URL}
+	*rec = recorded{}
+	if _, stderr, code := runEnv(t, env, "", "v4", "api", "call", "PATCH", "/legal_entities/1", "--set", "country_code=DE"); code != ExitUsage || rec.method != "" {
+		t.Errorf("v4 country change without --yes: exit = %d, sent %+v, stderr: %s", code, *rec, stderr)
+	}
+}
+
+// Both can let a person sign in to PeopleForce.
+func TestGivingAccessNeedsYes(t *testing.T) {
+	srv, rec := recordingServer(t)
+	person := []string{"employees", "create", "--set", "first_name=J", "--set", "last_name=D", "--set", "email=j@example.com"}
+	for _, args := range [][]string{
+		append(person[:len(person):len(person)], "--access"),
+		append(person[:len(person):len(person)], "--set", "access:=true"),
+		{"employees", "create", "--input", `{"first_name":"J","last_name":"D","access":true}`},
+		{"api", "call", "POST", "/employees", "--set", "access:=true"},
+	} {
+		wantGuarded(t, srv.URL, rec, "sets access", args...)
+	}
+	wantGuarded(t, srv.URL, rec, "is destructive", "employees", "activate", "1")
+	wantGuarded(t, srv.URL, rec, "is destructive", "api", "call", "POST", "/employees/1/activate")
+
+	t.Setenv("PEOPLEFORCE_V4_API_KEY", "k")
+	wantGuarded(t, srv.URL, rec, "is destructive", "v4", "api", "call", "POST", "/people/1/activate")
 }
 
 func TestOrdinaryUpdatesNeedNoYes(t *testing.T) {
@@ -88,7 +124,7 @@ func TestOrdinaryUpdatesNeedNoYes(t *testing.T) {
 	for _, args := range [][]string{
 		{"employees", "update", "1", "--set", "middle_name=termination_reason_id"},
 		{"employees", "update", "1", "--middle-name", "access"},
-		{"employees", "create", "--set", "first_name=J", "--set", "last_name=D", "--set", "email=j@example.com", "--set", "access:=true"},
+		{"employees", "create", "--set", "first_name=J", "--set", "last_name=D", "--set", "email=j@example.com"},
 		{"api", "call", "PUT", "/employees/1?note=termination_reason_id", "--set", "middle_name=M"},
 		{"api", "call", "PUT", "/teams/1", "--set", "access=x"},
 	} {
@@ -138,7 +174,7 @@ func TestAPICallGuardsWritesItCannotPlace(t *testing.T) {
 		{"/api/public", "/v3/employees/1/terminate"},
 		{"/api/public/v3", "/employees/1/%2574erminate"},
 	} {
-		wantGuarded(t, srv.URL+tt.base, rec, "not a known API operation", "api", "call", "POST", tt.path)
+		wantGuarded(t, srv.URL+tt.base, rec, "not a known API v3 operation", "api", "call", "POST", tt.path)
 	}
 
 	// Known ordinary writes and unknown reads stay free.
@@ -259,7 +295,7 @@ func TestRedirectMessageNamesTheTargetWithoutSecrets(t *testing.T) {
 		{307, "https:me:secret@other.example", "unexpected API response (HTTP 307)"},
 		{304, "https://other.example/a", "unexpected API response (HTTP 304)"},
 	} {
-		e := classifyResponse(&httpx.Response{Status: tt.status, Header: http.Header{"Location": {tt.location}}})
+		e := (&App{api: &apiV3}).classifyResponse(&httpx.Response{Status: tt.status, Header: http.Header{"Location": {tt.location}}})
 		if !strings.Contains(e.Message, tt.want) || strings.Contains(e.Message, "secret") {
 			t.Errorf("HTTP %d to %s: message = %q, want %q and no secret", tt.status, tt.location, e.Message, tt.want)
 		}
