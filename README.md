@@ -76,7 +76,7 @@ an error when nothing else supplies a key, and a stderr warning when the key
 came from the flag or the environment — a typo must not quietly run against
 whichever tenant the environment happens to hold, but it also must not veto a
 key that outranks the config file. `PEOPLEFORCE_API_URL` overrides the
-base URL. `auth status` emits its JSON envelope even when it fails — a config
+base URL, which must not contain `?` or `#`. `auth status` emits its JSON envelope even when it fails — a config
 file it cannot parse is reported as `config_error` with
 `"authenticated": false` (exit 2), and a probe that cannot reach the API as
 `probe_error` (exit 8), which is precisely when a self-diagnosing agent needs
@@ -105,7 +105,13 @@ it.
 - Other formats: `--output table` (humans), `--output ndjson` (streaming).
 - Never interactive without a TTY. Guarded operations (deletes,
   `employees terminate`, `webhooks create` and the `/employees/.../bulk`
-  PATCHes) require `--yes`; every mutation supports `--dry-run`,
+  PATCHes) require `--yes`. So do an employee update that sets `access` or a
+  termination field, whether through `--set`, `--input`, `bulk-update` or
+  `api call` (`api describe PUT /employees/{id}` lists them as
+  `guarded_fields`), an `api call` write that `api ops` does not list, and any
+  write with an encoded slash (`%2F`, `%5C`) in its path, such as an ID `1/2`.
+  Without `--yes` they exit 2 and send nothing; on a terminal they ask first.
+  Every mutation supports `--dry-run`, which needs no `--yes`,
   including `auth login`, whose preview names the profile and config path but
   never shows the key.
 - Lists: `--page N` (page size is fixed server-side) or `--all`
