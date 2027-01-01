@@ -6,7 +6,7 @@ toolchain go1.27.5
 
 require (
 	github.com/BurntSushi/toml v1.6.0
-	github.com/itchyny/gojq v0.12.21
+	github.com/itchyny/gojq v0.12.22
 	github.com/mattn/go-isatty v0.0.24
 	github.com/pb33f/libopenapi v0.46.0
 	github.com/spf13/cobra v1.10.2
